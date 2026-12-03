@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hook 模块事件写入权限：仅同签名应用可访问 -->
+    <permission
+        android:name="${applicationId}.bridge.WRITE"
+        android:protectionLevel="signature" />
+
+    <application
+        android:name=".BookkeepingApp"
+        android:allowBackup="false"
+        android:label="Bookkeeping"
+        android:theme="@style/Theme.Bookkeeping"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Bookkeeping"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hook 模块事件入口：仅同签名可访问（首版预留，不实现具体逻辑） -->
+        <provider
+            android:name=".data.bridge.BookkeepingContentProvider"
+            android:authorities="${applicationId}.bridge"
+            android:exported="true"
+            android:permission="${applicationId}.bridge.WRITE" />
+    </application>
+</manifest>
