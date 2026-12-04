@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -27,7 +28,7 @@ import androidx.compose.ui.unit.sp
  * 只依赖语义 token，皮肤可替换；这里用 Miuix 的具体几何但颜色全部来自当前皮肤。
  */
 
-/** 白色（深色黑）圆角分组卡片，内部行之间自动分割线。 */
+/** 白色（深色黑）圆角分组卡片。内边距为 0，与 Miuix CardDefaults.InsideMargin 一致。 */
 @Composable
 fun MiuixCard(
     modifier: Modifier = Modifier,
@@ -38,8 +39,7 @@ fun MiuixCard(
         modifier
             .fillMaxWidth()
             .clip(MiuixShape.Card)
-            .background(c.card)
-            .padding(vertical = 4.dp),
+            .background(c.card),
         content = content,
     )
 }
@@ -58,6 +58,7 @@ fun MiuixCardRow(
     Row(
         modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
