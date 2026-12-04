@@ -25,13 +25,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK platform 37 / build-tools
+        # ubuntu-latest ships the Android SDK and sdkmanager at $ANDROID_HOME.
+        # Avoid android-actions/setup-android@v3: it runs `sdkmanager tools`,
+        # a package Google has retired, and the action fails with exit code 1.
+        env:
+          SDKMANAGER: ${{ env.ANDROID_HOME }}/cmdline-tools/latest/bin/sdkmanager
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0" "build-tools;37.0.0"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
