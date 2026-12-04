@@ -44,13 +44,17 @@ fun MiuixCard(
     )
 }
 
-/** 卡片内一行，行间细分割线。 */
+/**
+ * 卡片内一行。
+ *
+ * 与 Miuix 的 BasicComponent 一致：行本身不画分割线。需要分隔时由调用方在两行之间
+ * 显式插入 [MiuixDivider]，避免最后一行下方多出一条线。
+ */
 @Composable
 fun MiuixCardRow(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val c = skinColors()
     Row(
         modifier
             .fillMaxWidth()
@@ -58,12 +62,18 @@ fun MiuixCardRow(
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
+}
+
+/** 对应 Miuix 的 HorizontalDivider：仅在调用方明确需要时插入。 */
+@Composable
+fun MiuixDivider(modifier: Modifier = Modifier) {
+    val c = skinColors()
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .height(0.5.dp)
+            .height(0.75.dp)
             .padding(horizontal = 16.dp)
-            .background(c.outline.copy(alpha = 0.5f)),
+            .background(c.outline),
     )
 }
 

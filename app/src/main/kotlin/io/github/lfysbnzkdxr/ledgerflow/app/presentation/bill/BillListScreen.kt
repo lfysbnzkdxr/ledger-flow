@@ -25,6 +25,7 @@ import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Transaction
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixDivider
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -47,24 +48,32 @@ fun BillListScreen(
         Text("账单流水", color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                MiuixCard {
-                    txs.forEach { tx ->
-                        MiuixCardRow(modifier = Modifier.clickable { onEdit(tx.id) }) {
-                            Column(Modifier.weight(1f)) {
+            if (txs.isEmpty()) {
+                item {
+                    Text("暂无账单", color = colors.secondaryText, fontSize = 14.sp,
+                        modifier = Modifier.padding(vertical = 16.dp))
+                }
+            } else {
+                item {
+                    MiuixCard {
+                        txs.forEachIndexed { index, tx ->
+                            if (index > 0) MiuixDivider()
+                            MiuixCardRow(modifier = Modifier.clickable { onEdit(tx.id) }) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        if (tx.type == Transaction.Type.EXPENSE) "支出" else "收入",
+                                        color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                                    )
+                                    Text(formatTime(tx.occurredAt), color = colors.secondaryText, fontSize = 12.sp)
+                                    tx.note?.let { Text(it, color = colors.secondaryText, fontSize = 12.sp) }
+                                }
                                 Text(
-                                    if (tx.type == Transaction.Type.EXPENSE) "支出" else "收入",
-                                    color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                                    "${if (tx.type == Transaction.Type.EXPENSE) "-" else "+"}${tx.amount}",
+                                    color = if (tx.type == Transaction.Type.EXPENSE) colors.onSurface else colors.primary,
+                                    fontWeight = FontWeight.Bold,
                                 )
-                                Text(formatTime(tx.occurredAt), color = colors.secondaryText, fontSize = 12.sp)
-                                tx.note?.let { Text(it, color = colors.secondaryText, fontSize = 12.sp) }
+                                TextButton(onClick = { pendingDelete = tx }) { Text("删除", color = colors.primary) }
                             }
-                            Text(
-                                "${if (tx.type == Transaction.Type.EXPENSE) "-" else "+"}${tx.amount}",
-                                color = if (tx.type == Transaction.Type.EXPENSE) colors.onSurface else colors.primary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            TextButton(onClick = { pendingDelete = tx }) { Text("删除", color = colors.primary) }
                         }
                     }
                 }
