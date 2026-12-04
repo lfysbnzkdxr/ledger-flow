@@ -43,6 +43,14 @@ interface SkinDefinition {
 
     /** 语义 token：业务组件只读这些自有类型，不依赖任何 UI 主题库。 */
     val colorTokens: SkinColorTokens
+
+    /**
+     * 按明暗取语义颜色。默认实现返回 [colorTokens]，
+     * 支持明暗的皮肤应覆写此方法。
+     */
+    @Composable
+    fun colorTokens(dark: Boolean): SkinColorTokens = colorTokens
+
     val shapeTokens: SkinShapeTokens
     val typeTokens: SkinTypeTokens
     val tokens: SkinTokens

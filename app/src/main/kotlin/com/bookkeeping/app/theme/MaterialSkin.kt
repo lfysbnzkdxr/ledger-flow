@@ -70,6 +70,9 @@ object MaterialSkin : SkinDefinition {
     override val colorTokens: SkinColorTokens
         get() = lightTokens // 语义 token 的 dark 选择由 colorTokensFor(dark) 提供
 
+    @Composable
+    override fun colorTokens(dark: Boolean): SkinColorTokens = colorTokensFor(dark)
+
     override val shapeTokens: SkinShapeTokens = SkinShapeTokens(cornerRadius = 16f)
     override val typeTokens: SkinTypeTokens = SkinTypeTokens(20f, 14f, 12f)
 

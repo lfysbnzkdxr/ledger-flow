@@ -9,6 +9,7 @@ value class Money(val minor: Long) {
 
     operator fun plus(other: Money): Money = Money(minor + other.minor)
     operator fun minus(other: Money): Money = Money(minor - other.minor)
+    operator fun unaryMinus(): Money = Money(-minor)
 
     /** 按数量比例分摊，尾差由调用方处理。 */
     fun allocate(ratio: Int, totalRatio: Int): Money =

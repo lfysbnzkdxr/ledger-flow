@@ -1,10 +1,22 @@
 package com.bookkeeping.app
 
 import android.app.Application
+import com.bookkeeping.app.di.AppContainer
 
 class BookkeepingApp : Application() {
-    // 首版保持轻量：数据库按 needs 懒加载，主题偏好后续接入 DataStore。
+
+    /** 手动 DI 容器单例（决议3）。ViewModel 通过 ViewModelProvider.Factory 注入。 */
+    lateinit var container: AppContainer
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        container = AppContainer(this)
+        // 首次启动灌种子 + 启动对账（从 entries 重算余额缓存）。
+        container.initialize()
+    }
+
+    companion object {
+        fun from(app: Application): BookkeepingApp = app as BookkeepingApp
     }
 }

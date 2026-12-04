@@ -1,7 +1,11 @@
 package com.bookkeeping.app.domain.repository
 
-import com.bookkeeping.app.domain.model.Transaction
 import com.bookkeeping.app.domain.model.Account
+import com.bookkeeping.app.domain.model.Category
+import com.bookkeeping.app.domain.model.DeductionTool
+import com.bookkeeping.app.domain.model.PaymentChannel
+import com.bookkeeping.app.domain.model.Transaction
+import com.bookkeeping.app.domain.model.TxDraft
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -11,13 +15,40 @@ import kotlinx.coroutines.flow.Flow
  */
 interface TransactionRepository {
     fun observeRecent(limit: Int = 50): Flow<List<Transaction>>
+
+    /** 写入草稿：内核校验 + 分录 + 余额缓存，四步同事务。返回新交易 id。 */
+    suspend fun createDraft(draft: TxDraft): Long
+
+    /** 便捷入口：把已算好金额的 Transaction 包装成草稿写入。 */
     suspend fun create(tx: Transaction): Long
+
+    /** 编辑：软删旧交易 + 反向分录 + 新交易，原子完成。 */
     suspend fun update(tx: Transaction)
+
+    /** 删除：软删 + 反向分录，原子完成（F5 余额回滚）。 */
     suspend fun delete(id: Long)
 }
 
 interface AccountRepository {
     fun observeAll(): Flow<List<Account>>
     suspend fun create(account: Account)
-    suspend fun adjustBalance(id: Long, deltaMinor: Long)
+
+    /** 手动调整余额（保留给 P1；P0 余额只由分录驱动）。参数改为 Money，不再用裸 Long。 */
+    suspend fun adjustBalance(id: Long, delta: com.bookkeeping.shared.money.Money)
+
+    /** 启动对账：从 entries 重算各账户余额，不一致则以 entry 为准修复。 */
+    suspend fun reconcile()
+}
+
+interface PaymentChannelRepository {
+    fun observeAll(): Flow<List<PaymentChannel>>
+    suspend fun getAll(): List<PaymentChannel>
+
+    /** 两级联动：按渠道列出支持的工具。 */
+    suspend fun toolsForChannel(channelId: Long): List<DeductionTool>
+}
+
+interface CategoryRepository {
+    fun observeAll(): Flow<List<Category>>
+    suspend fun getAll(): List<Category>
 }

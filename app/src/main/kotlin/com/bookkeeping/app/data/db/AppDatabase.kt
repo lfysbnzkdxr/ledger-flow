@@ -6,7 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.bookkeeping.app.data.db.dao.AccountDao
 import com.bookkeeping.app.data.db.dao.CategoryDao
+import com.bookkeeping.app.data.db.dao.ChannelToolSupportDao
+import com.bookkeeping.app.data.db.dao.DeductionToolDao
 import com.bookkeeping.app.data.db.dao.EntryDao
+import com.bookkeeping.app.data.db.dao.PaymentChannelDao
 import com.bookkeeping.app.data.db.dao.TransactionDao
 import com.bookkeeping.app.data.db.entity.AccountEntity
 import com.bookkeeping.app.data.db.entity.CategoryEntity
@@ -35,6 +38,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun entryDao(): EntryDao
     abstract fun accountDao(): AccountDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun paymentChannelDao(): PaymentChannelDao
+    abstract fun deductionToolDao(): DeductionToolDao
+    abstract fun channelToolSupportDao(): ChannelToolSupportDao
 
     companion object {
         @Volatile

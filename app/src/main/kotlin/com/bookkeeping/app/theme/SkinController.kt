@@ -43,7 +43,4 @@ fun SkinEffectSurface(
 
 /** 读取当前皮肤的语义颜色（按明暗）。 */
 @Composable
-fun skinColors(dark: Boolean = false): SkinColorTokens {
-    val skin = LocalSkin.current
-    return if (skin is MaterialSkin) skin.colorTokensFor(dark) else skin.colorTokens
-}
+fun skinColors(dark: Boolean = false): SkinColorTokens = LocalSkin.current.colorTokens(dark)
