@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -83,7 +86,9 @@ fun RecordScreen(
     var discountExpanded by remember { mutableStateOf(false) }
 
     Column(
-        Modifier.fillMaxSize().background(colors.background).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(colors.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
@@ -102,9 +107,9 @@ fun RecordScreen(
             }
         }
 
-        // 大号金额
+        // 大号金额（键盘式录入）
         Text(
-            "¥ $amountInput",
+            if (amountInput.isBlank()) "¥ 0" else "¥ $amountInput",
             color = colors.onBackground, fontSize = 40.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         )
@@ -114,7 +119,7 @@ fun RecordScreen(
         Text("分类", color = colors.onBackground, fontSize = 13.sp)
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.height(120.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -173,6 +178,9 @@ fun RecordScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        // 常驻数字键盘（PRD §3.1）：±×÷，3 秒记一笔
+        NumericKeypad(colors = colors, vm = vm)
 
         if (message != null) {
             Text(message!!, color = Color(0xFFD32F2F), fontSize = 13.sp)
@@ -250,6 +258,67 @@ private fun ChannelToolSelector(
             }
         }
     }
+}
+
+/**
+ * 常驻数字键盘（PRD §3.1）：7 8 9 ÷ / 4 5 6 × / 1 2 3 − / . 0 ⌫ +。
+ * 每键可点，运算符走 ViewModel 计算器，结果联动大号金额。
+ */
+@Composable
+private fun NumericKeypad(
+    colors: com.bookkeeping.app.theme.SkinColorTokens,
+    vm: RecordViewModel,
+) {
+    val keys = listOf(
+        "7", "8", "9", "÷",
+        "4", "5", "6", "×",
+        "1", "2", "3", "−",
+        ".", "0", "⌫", "+",
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        keys.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { key ->
+                    KeyButton(
+                        key = key, colors = colors, modifier = Modifier.weight(1f),
+                        onClick = {
+                            when (key) {
+                                "÷" -> vm.pressOperator('÷')
+                                "×" -> vm.pressOperator('×')
+                                "−" -> vm.pressOperator('−')
+                                "+" -> vm.pressOperator('+')
+                                "⌫" -> vm.pressBackspace()
+                                else -> vm.pressKey(key)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyButton(
+    key: String,
+    colors: com.bookkeeping.app.theme.SkinColorTokens,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val isOperator = key in listOf("÷", "×", "−", "+", "⌫")
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        key,
+        color = if (isOperator) colors.primary else colors.onBackground,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .background(colors.surface, shape)
+            .border(1.dp, colors.outline, shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+    )
 }
 
 private fun categoryType(type: Transaction.Type) =

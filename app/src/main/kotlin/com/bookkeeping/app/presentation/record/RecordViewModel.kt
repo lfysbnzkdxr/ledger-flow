@@ -3,10 +3,10 @@ package com.bookkeeping.app.presentation.record
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.bookkeeping.app.domain.AmountCalculator
 import com.bookkeeping.app.domain.model.Account
 import com.bookkeeping.app.domain.model.Category
 import com.bookkeeping.app.domain.model.DeductionTool
-import com.bookkeeping.app.domain.model.PaymentChannel
 import com.bookkeeping.app.domain.model.Transaction
 import com.bookkeeping.app.domain.model.TxDraft
 import com.bookkeeping.app.domain.repository.AccountRepository
@@ -39,6 +39,8 @@ class RecordViewModel(
     private val _type = MutableStateFlow(Transaction.Type.EXPENSE)
     val type: StateFlow<Transaction.Type> = _type.asStateFlow()
 
+    /** 键盘式金额输入：由计算器驱动显示。 */
+    private val calculator = AmountCalculator()
     private val _amountInput = MutableStateFlow("")
     val amountInput: StateFlow<String> = _amountInput.asStateFlow()
 
@@ -86,7 +88,8 @@ class RecordViewModel(
     private suspend fun loadForEdit(id: Long) {
         val tx = txRepo.findById(id) ?: return
         _type.value = tx.type
-        _amountInput.value = formatMinor(tx.amount.minor)
+        calculator.load(tx.amount.minor)
+        _amountInput.value = calculator.displayValue
         _discountInput.value = if (tx.discount.minor == 0L) "" else formatMinor(tx.discount.minor)
         _note.value = tx.note.orEmpty()
         _selectedCategoryId.value = tx.categoryId
@@ -101,8 +104,35 @@ class RecordViewModel(
         _selectedCategoryId.value = null
     }
 
-    fun onAmountChange(value: String) {
-        _amountInput.value = value.filter { it.isDigit() || it == '.' }
+    /** 数字键/小数点：键盘输入统一入口。 */
+    fun pressKey(key: String) {
+        calculator.input(key)
+        _amountInput.value = calculator.displayValue
+    }
+
+    /** 运算符键：+ − × ÷。 */
+    fun pressOperator(op: Char) {
+        try {
+            calculator.operator(op)
+        } catch (e: IllegalArgumentException) {
+            _message.value = e.message
+        }
+        _amountInput.value = calculator.displayValue
+    }
+
+    fun pressEquals() {
+        calculator.equals()
+        _amountInput.value = calculator.displayValue
+    }
+
+    fun pressBackspace() {
+        calculator.backspace()
+        _amountInput.value = calculator.displayValue
+    }
+
+    fun clearAmount() {
+        calculator.clear()
+        _amountInput.value = ""
     }
 
     fun onDiscountChange(value: String) {
@@ -129,7 +159,7 @@ class RecordViewModel(
 
     /** 保存：解析金额 → 确定入账账户（工具的 accountId）→ 构造草稿 → 写入。 */
     fun save() {
-        val amount = parseMoney(_amountInput.value)
+        val amount = calculator.result()
         if (amount == null || amount.minor <= 0) {
             _message.value = "请输入有效金额"
             return
