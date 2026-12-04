@@ -79,6 +79,28 @@ class AmountCalculatorTest {
     }
 
     @Test
+    fun `无等号键时result自动结算待决运算`() {
+        val c = AmountCalculator()
+        // 模拟键盘 10 + 5 × 2，不按「=」
+        c.input("1"); c.input("0")
+        c.operator('+')
+        c.input("5")
+        c.operator('×')
+        c.input("2")
+        // 键盘无等号键：result() 必须自动结算 (10+5)×2 = 30
+        assertEquals(Money.fromYuan("30.00"), c.result())
+        assertEquals("30.00", c.displayText())
+    }
+
+    @Test
+    fun `刚按运算符未输右操作数时result取左值`() {
+        val c = AmountCalculator()
+        c.input("8")
+        c.operator('+')
+        assertEquals(Money.fromYuan("8.00"), c.result())
+    }
+
+    @Test
     fun `清空与回填`() {
         val c = AmountCalculator()
         c.input("9"); c.operator('+'); c.input("3")

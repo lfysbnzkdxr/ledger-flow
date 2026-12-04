@@ -72,10 +72,37 @@ class AmountCalculator {
         }
     }
 
-    /** 当前显示值对应的金额（分）；非法输入返回 null。 */
-    fun result(): Money? = display.toBigDecimalOrNull()?.let {
-        Money(it.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong())
+    /**
+     * 当前表达式对应的金额（分）；非法输入返回 null。
+     * 键盘布局无「=」键（PRD §3.1），因此保存时自动结算未决运算：
+     * 若存在 pendingOp 且已输入右操作数，返回 left op display；
+     * 若刚按下运算符还没输入右操作数，返回 left；否则返回 display。
+     * 本方法不修改内部状态，可安全多次调用。
+     */
+    fun result(): Money? {
+        val current = display.toBigDecimalOrNull() ?: return null
+        val final = when {
+            left != null && pendingOp != null && !replaceDisplay -> apply(left!!, current, pendingOp!!)
+            left != null && pendingOp != null && replaceDisplay -> left!!
+            else -> current
+        }
+        return Money(final.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong())
     }
+
+    /** 是否有待结算的运算符（用于 UI 显示结算预览）。 */
+    fun hasPendingOperation(): Boolean = pendingOp != null
+
+    /**
+     * UI 显示文本：有待决运算时显示结算预览（如 10+5×2 显示 30），
+     * 否则显示原始输入（保留小数点等中间态）。
+     */
+    fun displayText(): String = result()?.let {
+        val abs = kotlin.math.abs(it.minor)
+        val sign = if (it.minor < 0) "-" else ""
+        val raw = if (hasPendingOperation()) "$sign${abs / 100}.${(abs % 100).toString().padStart(2, '0')}"
+                  else display
+        raw
+    } ?: display
 
     /** 清空全部状态。 */
     fun clear() {

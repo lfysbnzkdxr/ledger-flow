@@ -107,7 +107,7 @@ class RecordViewModel(
     /** 数字键/小数点：键盘输入统一入口。 */
     fun pressKey(key: String) {
         calculator.input(key)
-        _amountInput.value = calculator.displayValue
+        _amountInput.value = calculator.displayText()
     }
 
     /** 运算符键：+ − × ÷。 */
@@ -117,17 +117,17 @@ class RecordViewModel(
         } catch (e: IllegalArgumentException) {
             _message.value = e.message
         }
-        _amountInput.value = calculator.displayValue
+        _amountInput.value = calculator.displayText()
     }
 
     fun pressEquals() {
         calculator.equals()
-        _amountInput.value = calculator.displayValue
+        _amountInput.value = calculator.displayText()
     }
 
     fun pressBackspace() {
         calculator.backspace()
-        _amountInput.value = calculator.displayValue
+        _amountInput.value = calculator.displayText()
     }
 
     fun clearAmount() {
@@ -219,6 +219,22 @@ class RecordViewModel(
     }
 
     fun clearMessage() { _message.value = null }
+
+    /** 消费保存事件：避免 tab 切换后 ViewModel 存活导致 onSaved 被重复触发。 */
+    fun consumeSaved() { _savedCount.value = 0 }
+
+    /** 进入页面时重置：新建一笔应清空上次输入，编辑模式保留回填。 */
+    fun resetForEntry() {
+        if (editingId == null) {
+            calculator.clear()
+            _amountInput.value = ""
+            _discountInput.value = ""
+            _note.value = ""
+            _selectedCategoryId.value = null
+            _message.value = null
+        }
+        _savedCount.value = 0
+    }
 
     class Factory(
         private val txRepo: TransactionRepository,

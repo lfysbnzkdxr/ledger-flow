@@ -81,7 +81,14 @@ fun RecordScreen(
     val message by vm.message.collectAsState()
     val savedCount by vm.savedCount.collectAsState()
 
-    LaunchedEffect(savedCount) { if (savedCount > 0) onSaved() }
+    // 每次进入（含 tab 切回）重置输入与保存事件，避免残留状态导致误跳转
+    LaunchedEffect(Unit) { vm.resetForEntry() }
+    LaunchedEffect(savedCount) {
+        if (savedCount > 0) {
+            vm.consumeSaved()
+            onSaved()
+        }
+    }
 
     var discountExpanded by remember { mutableStateOf(false) }
 

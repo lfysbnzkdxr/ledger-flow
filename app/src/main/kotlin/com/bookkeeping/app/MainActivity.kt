@@ -38,6 +38,7 @@ import com.bookkeeping.app.security.AppLockState
 import com.bookkeeping.app.security.BiometricGate
 import com.bookkeeping.app.theme.SkinHost
 import com.bookkeeping.app.theme.skinColors
+import com.bookkeeping.app.BuildConfig
 
 /** P0 主入口：生物锁 gate + 底部导航（记一笔 / 财富 / 账单 / 账户）。 */
 class MainActivity : FragmentActivity() {
@@ -55,16 +56,19 @@ class MainActivity : FragmentActivity() {
         val gate = BiometricGate(this)
         AppLockState.reset() // 冷启动总是要求解锁（F7）
 
+        // debug 构建可跳过生物锁 gate 以便自动化测试；release 恒为 false。
+        val skipGate = BuildConfig.SKIP_BIOMETRIC_GATE
+
         setContent {
             SkinHost {
                 val colors = skinColors()
-                val unlocked = remember { mutableStateOf(false) }
+                val unlocked = remember { mutableStateOf(skipGate) }
                 val lifecycleOwner = LocalLifecycleOwner.current
 
                 // 后台 >30s 返回前台时重新锁定（F7）
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_RESUME && AppLockState.isLockedNow()) {
+                        if (!skipGate && event == Lifecycle.Event.ON_RESUME && AppLockState.isLockedNow()) {
                             unlocked.value = false
                             AppLockState.reset()
                         }

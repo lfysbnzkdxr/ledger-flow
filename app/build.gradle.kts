@@ -18,8 +18,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 仅 debug 构建：跳过生物锁 UI gate，便于自动化真机测试。release 恒为 false。
+            buildConfigField("boolean", "SKIP_BIOMETRIC_GATE", "true")
+        }
         release {
             isMinifyEnabled = true
+            buildConfigField("boolean", "SKIP_BIOMETRIC_GATE", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -31,6 +36,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
