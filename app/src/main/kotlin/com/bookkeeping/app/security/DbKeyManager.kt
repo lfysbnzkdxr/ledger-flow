@@ -77,11 +77,17 @@ class DbKeyManager(context: Context) {
         return keyGenerator.generateKey()
     }
 
-    /** 用 Keystore 密钥包装明文口令，返回 "IV||密文" 的 Base64 字符串。 */
+    /**
+     * 用 Keystore 密钥包装明文口令，返回 "IV||密文" 的 Base64 字符串。
+     * 关键：加密【不传自定义 IV】——Android Keystore2（如小米/MIUI）要求 GCM 密钥
+     * 在 randomizedEncryptionRequired=true（默认）时由 Keystore 自己生成 NONCE，
+     * 传入 GCMParameterSpec 会抛 "Caller-provided IV not permitted"。
+     * 随机 IV 由 Keystore 生成后经 cipher.iv 取回，随密文一起存储，解密时再用。
+     */
     private fun wrap(plaintext: ByteArray): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        val iv = ByteArray(IV_LENGTH_BYTES).also { secureRandom.nextBytes(it) }
-        cipher.init(Cipher.ENCRYPT_MODE, ensureWrappingKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, ensureWrappingKey())
+        val iv = cipher.iv // Keystore 生成的 12 字节随机 NONCE
         val ciphertext = cipher.doFinal(plaintext)
 
         val combined = ByteArray(iv.size + ciphertext.size)
