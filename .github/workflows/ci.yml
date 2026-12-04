@@ -43,10 +43,12 @@ jobs:
         run: chmod +x gradlew
 
       - name: JVM unit tests (shared)
-        run: ./gradlew :shared:test --no-daemon
+        # Use a CI-only init script so region-specific mirrors in settings.gradle.kts
+        # are replaced with canonical repositories (Google Maven / Maven Central).
+        run: ./gradlew -I .github/ci-init.gradle :shared:test --no-daemon
 
       - name: Build all modules
-        run: ./gradlew :app:assembleDebug :hook:assembleDebug --no-daemon
+        run: ./gradlew -I .github/ci-init.gradle :app:assembleDebug :hook:assembleDebug --no-daemon
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

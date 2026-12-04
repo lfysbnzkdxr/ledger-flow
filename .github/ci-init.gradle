@@ -1,0 +1,16 @@
+// CI-only init script: replace region-specific mirrors with canonical repositories.
+// The project's settings.gradle.kts lists Aliyun mirrors first for mainland-China
+// builds; those endpoints are unreliable from GitHub's US-based runners.
+settingsEvaluated { settings ->
+    settings.pluginManagement.repositories {
+        clear()
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    settings.dependencyResolutionManagement.repositories {
+        clear()
+        google()
+        mavenCentral()
+    }
+}
