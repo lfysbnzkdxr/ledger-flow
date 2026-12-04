@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
  * 余额由分录驱动，不在此直接改（保持 Entry 事实源）。
  */
 @Composable
-fun AccountManageScreen(container: AppContainer, onBack: () -> Unit) {
+fun AccountManageScreen(container: AppContainer) {
     val colors = skinColors()
     val scope = rememberCoroutineScope()
     val accounts by container.accountRepository.observeAll().collectAsState(initial = emptyList())
@@ -50,11 +50,7 @@ fun AccountManageScreen(container: AppContainer, onBack: () -> Unit) {
     var pendingArchive by remember { mutableStateOf<Account?>(null) }
 
     Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("‹ 设置") }
-                Text("账户管理", color = colors.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { showAddDialog = true }) { Text("新增账户") }
         }
 

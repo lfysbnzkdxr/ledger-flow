@@ -2,6 +2,7 @@ package io.github.lfysbnzkdxr.ledgerflow.app
 
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
@@ -13,10 +14,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -124,6 +129,7 @@ private fun LockScreen(colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinCo
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainNavigationContent(
     container: io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer,
@@ -133,29 +139,57 @@ private fun MainNavigationContent(
     var editingId by remember { mutableStateOf<Long?>(null) }
     var showAccounts by remember { mutableStateOf(false) }
 
+    // 系统返回键：二级页先消费，返回上级而不是直接退出 Activity。
+    BackHandler(enabled = showAccounts) { showAccounts = false }
+    BackHandler(enabled = editingId != null) { editingId = null }
+
+    // 下钻页（账户管理 / 编辑交易）用标准 TopAppBar + 隐藏底部导航，形成真正的二级目录。
+    val drillDown = showAccounts || editingId != null
+    val upTitle = when {
+        showAccounts -> "账户管理"
+        editingId != null -> "编辑交易"
+        else -> ""
+    }
+    val onUp: () -> Unit = {
+        if (showAccounts) showAccounts = false else editingId = null
+    }
+
     Scaffold(
+        topBar = {
+            if (drillDown) {
+                TopAppBar(
+                    title = { Text(upTitle) },
+                    navigationIcon = {
+                        TextButton(onClick = onUp) { Text("‹ 返回") }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(),
+                )
+            }
+        },
         bottomBar = {
-            NavigationBar {
-                val items = listOf("记一笔", "财富", "账单", "设置")
-                items.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = selected == index && editingId == null && !showAccounts,
-                        onClick = { editingId = null; showAccounts = false; selected = index },
-                        icon = { Text(if (index == 0) "＋" else if (index == 1) "¥" else if (index == 2) "≡" else "⚙") },
-                        label = { Text(label) },
-                    )
+            if (!drillDown) {
+                NavigationBar {
+                    val items = listOf("记一笔", "财富", "账单", "设置")
+                    items.forEachIndexed { index, label ->
+                        NavigationBarItem(
+                            selected = selected == index,
+                            onClick = { editingId = null; showAccounts = false; selected = index },
+                            icon = { Text(if (index == 0) "＋" else if (index == 1) "¥" else if (index == 2) "≡" else "⚙") },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
-        }
+        },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when {
+                showAccounts -> AccountManageScreen(container)
                 editingId != null -> RecordScreen(
                     container = container,
                     editingId = editingId,
                     onSaved = { editingId = null; selected = 2 },
                 )
-                showAccounts -> AccountManageScreen(container, onBack = { showAccounts = false })
                 selected == 0 -> RecordScreen(container = container, onSaved = { selected = 2 })
                 selected == 1 -> WealthScreen(container)
                 selected == 2 -> BillListScreen(container, onEdit = { editingId = it })
