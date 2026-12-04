@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.bookkeeping.app"
+    namespace = "io.github.lfysbnzkdxr.ledgerflow.app"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.bookkeeping.app"
+        applicationId = "io.github.lfysbnzkdxr.ledgerflow.app"
         minSdk = 23
         targetSdk = 36
         versionCode = 1

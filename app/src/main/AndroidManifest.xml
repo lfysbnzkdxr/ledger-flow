@@ -7,16 +7,16 @@
         android:protectionLevel="signature" />
 
     <application
-        android:name=".BookkeepingApp"
+        android:name=".LedgerFlowApp"
         android:allowBackup="false"
-        android:label="Bookkeeping"
-        android:theme="@style/Theme.Bookkeeping"
+        android:label="LedgerFlow"
+        android:theme="@style/Theme.LedgerFlow"
         android:supportsRtl="true">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Bookkeeping"
+            android:theme="@style/Theme.LedgerFlow"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -26,7 +26,7 @@
 
         <!-- Hook 模块事件入口：仅同签名可访问（首版预留，不实现具体逻辑） -->
         <provider
-            android:name=".data.bridge.BookkeepingContentProvider"
+            android:name=".data.bridge.LedgerFlowContentProvider"
             android:authorities="${applicationId}.bridge"
             android:exported="true"
             android:permission="${applicationId}.bridge.WRITE" />

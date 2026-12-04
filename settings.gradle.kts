@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "bookkeeping"
+rootProject.name = "ledger-flow"
 include(":app", ":hook", ":shared")

@@ -1,11 +1,11 @@
-# Bookkeeping — 项目骨架
+# LedgerFlow — 项目骨架
 
 一个无账号、本地优先、纯手动记账的 Android App（Android 16/17）。
 
 ## 模块结构（一个仓库，两个产物）
 
 ```
-bookkeeping/
+ledger-flow/
 ├── settings.gradle.kts          # include(:app, :hook, :shared)
 ├── gradle/libs.versions.toml    # 共享版本目录
 ├── gradlew.bat                  # 本机 Gradle 启动器（指向 E:\gradle-home 的 9.6.1）
@@ -22,7 +22,7 @@ bookkeeping/
 ├── hook/                        # 产物②：Xposed Hook 模块（首版空骨架）
     ├── AndroidManifest.xml      # xposedmodule 元数据
     ├── assets/xposed_init       # 入口声明
-    └── BookkeepingHook.kt       # 空实现（只读，不 Hook 任何目标）
+    └── LedgerFlowHook.kt        # 空实现（只读，不 Hook 任何目标）
 ```
 
 ## 技术栈（已锁定）

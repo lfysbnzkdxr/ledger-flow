@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.bookkeeping.hook"
+    namespace = "io.github.lfysbnzkdxr.ledgerflow.hook"
     compileSdk = 37
 
     defaultConfig {
