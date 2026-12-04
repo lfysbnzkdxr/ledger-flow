@@ -10,6 +10,9 @@ qa/
 # ============================================================
 .gradle/
 .kotlin/
+.gradle-home/
+.android-home/
+.tmp/
 build/
 */build/
 **/build/
