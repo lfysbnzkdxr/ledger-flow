@@ -69,6 +69,14 @@ data class SkinColorTokens(
     val surface: Color,
     val onSurface: Color,
     val outline: Color,
+    /** 次要文字 / 分组标题（Miuix: onBackgroundVariant / #8C93B0）。 */
+    val secondaryText: Color = onBackground,
+    /** 分组卡片底色（Miuix: surfaceContainer，浅色白、深色 #242424）。 */
+    val card: Color = surface,
+    /** 未选中胶囊/开关轨道（Miuix: secondaryVariant / #F0F0F0）。 */
+    val track: Color = outline,
+    /** 主色禁用态（Miuix: disabledPrimary / #C2D9FF）。 */
+    val disabledPrimary: Color = primary,
 )
 
 /** 语义形状 token。 */

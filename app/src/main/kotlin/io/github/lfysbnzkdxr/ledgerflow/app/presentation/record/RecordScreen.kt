@@ -1,7 +1,6 @@
 package io.github.lfysbnzkdxr.ledgerflow.app.presentation.record
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,16 +14,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +40,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Category
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Transaction
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 
 /**
@@ -91,6 +90,7 @@ fun RecordScreen(
     }
 
     var discountExpanded by remember { mutableStateOf(false) }
+    val visibleCategories = categories.filter { it.type == categoryType(type) }
 
     Column(
         Modifier.fillMaxSize().background(colors.background)
@@ -100,117 +100,144 @@ fun RecordScreen(
     ) {
         Text(
             if (editingId != null) "编辑交易" else "记一笔",
-            color = colors.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
         )
 
-        // 类型分段
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            Transaction.Type.entries.forEachIndexed { index, t ->
-                SegmentedButton(
-                    selected = type == t,
-                    onClick = { vm.setType(t) },
-                    shape = SegmentedButtonDefaults.itemShape(index, Transaction.Type.entries.size),
-                ) { Text(if (t == Transaction.Type.EXPENSE) "支出" else "收入") }
+        // 类型分段（Miuix 胶囊选择）
+        MiuixCard {
+            Row(Modifier.fillMaxWidth().padding(8.dp)) {
+                Transaction.Type.entries.forEach { t ->
+                    val active = type == t
+                    Text(
+                        if (t == Transaction.Type.EXPENSE) "支出" else "收入",
+                        color = if (active) Color.White else colors.secondaryText,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(MiuixShape.Pill)
+                            .background(if (active) colors.primary else colors.track)
+                            .clickable { vm.setType(t) }
+                            .padding(vertical = 10.dp),
+                    )
+                }
             }
         }
 
         // 大号金额（键盘式录入）
-        Text(
-            if (amountInput.isBlank()) "¥ 0" else "¥ $amountInput",
-            color = colors.onBackground, fontSize = 40.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-        )
+        MiuixCard {
+            Text(
+                if (amountInput.isBlank()) "¥ 0" else "¥ $amountInput",
+                color = colors.primary, fontSize = 44.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), textAlign = TextAlign.Center,
+            )
+        }
 
         // 单级分类网格（按当前类型过滤）
-        val visibleCategories = categories.filter { it.type == categoryType(type) }
-        Text("分类", color = colors.onBackground, fontSize = 13.sp)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            modifier = Modifier.height(120.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(visibleCategories) { cat ->
-                CategoryChip(
-                    cat = cat,
-                    selected = selectedCategoryId == cat.id,
-                    color = colors,
-                    onClick = { vm.selectCategory(cat.id) },
-                )
+        MiuixSectionTitle("分类")
+        MiuixCard {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.height(128.dp).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(visibleCategories) { cat ->
+                    CategoryChip(
+                        cat = cat,
+                        selected = selectedCategoryId == cat.id,
+                        color = colors,
+                        onClick = { vm.selectCategory(cat.id) },
+                    )
+                }
             }
         }
 
         // 两级联动：渠道 → 工具
-        ChannelToolSelector(
-            channels = channels,
-            tools = tools,
-            selectedChannelId = selectedChannelId,
-            selectedToolId = selectedToolId,
-            colors = colors,
-            onChannel = { vm.selectChannel(it) },
-            onTool = { vm.selectTool(it) },
-        )
+        MiuixSectionTitle("支付方式")
+        MiuixCard {
+            Column(Modifier.padding(8.dp)) {
+                ChannelToolSelector(
+                    channels = channels,
+                    tools = tools,
+                    selectedChannelId = selectedChannelId,
+                    selectedToolId = selectedToolId,
+                    colors = colors,
+                    onChannel = { vm.selectChannel(it) },
+                    onTool = { vm.selectTool(it) },
+                )
+            }
+        }
 
         // 减免折叠（仅支出）
         if (type == Transaction.Type.EXPENSE) {
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().clickable { discountExpanded = !discountExpanded }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "${if (discountExpanded) "▾" else "▸"} 优惠/减免",
-                        color = colors.onBackground, modifier = Modifier.weight(1f),
-                    )
-                    Text("¥ ${discountInput.ifBlank { "0" }}", color = colors.onBackground)
-                }
-                if (discountExpanded) {
-                    OutlinedTextField(
-                        value = discountInput,
-                        onValueChange = vm::onDiscountChange,
-                        label = { Text("减免金额（元）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            MiuixCard {
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { discountExpanded = !discountExpanded }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${if (discountExpanded) "▾" else "▸"} 优惠/减免",
+                            color = colors.onSurface, modifier = Modifier.weight(1f), fontSize = 16.sp,
+                        )
+                        Text("¥ ${discountInput.ifBlank { "0" }}", color = colors.secondaryText)
+                    }
+                    if (discountExpanded) {
+                        OutlinedTextField(
+                            value = discountInput,
+                            onValueChange = vm::onDiscountChange,
+                            label = { Text("减免金额（元）") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        )
+                    }
                 }
             }
         }
 
         // 备注
-        OutlinedTextField(
-            value = note,
-            onValueChange = vm::onNoteChange,
-            label = { Text("备注（选填）") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        MiuixCard {
+            OutlinedTextField(
+                value = note,
+                onValueChange = vm::onNoteChange,
+                label = { Text("备注（选填）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
 
         // 常驻数字键盘（PRD §3.1）：±×÷，3 秒记一笔
+        MiuixSectionTitle("输入金额")
         NumericKeypad(colors = colors, vm = vm)
 
         if (message != null) {
-            Text(message!!, color = Color(0xFFD32F2F), fontSize = 13.sp)
+            Text(message!!, color = colors.primary, fontSize = 13.sp)
         }
 
-        Button(onClick = { vm.save() }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (editingId != null) "保存修改" else "保存")
+        Button(
+            onClick = { vm.save() },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = MiuixShape.Pill,
+        ) {
+            Text(if (editingId != null) "保存修改" else "保存", fontSize = 16.sp)
         }
     }
 }
 
 @Composable
 private fun CategoryChip(cat: Category, selected: Boolean, color: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
     Text(
         cat.name,
-        color = if (selected) color.onPrimary else color.onBackground,
+        color = if (selected) Color.White else color.onSurface,
         fontSize = 13.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) color.primary else Color.Transparent, shape)
-            .border(1.dp, color.outline, shape)
+            .clip(MiuixShape.Small)
+            .background(if (selected) color.primary else color.track)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
     )
@@ -313,16 +340,15 @@ private fun KeyButton(
     onClick: () -> Unit,
 ) {
     val isOperator = key in listOf("÷", "×", "−", "+", "⌫")
-    val shape = RoundedCornerShape(8.dp)
     Text(
         key,
-        color = if (isOperator) colors.primary else colors.onBackground,
+        color = if (isOperator) colors.primary else colors.onSurface,
         fontSize = 20.sp,
         fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Center,
         modifier = modifier
-            .background(colors.surface, shape)
-            .border(1.dp, colors.outline, shape)
+            .clip(MiuixShape.Small)
+            .background(colors.card)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
     )

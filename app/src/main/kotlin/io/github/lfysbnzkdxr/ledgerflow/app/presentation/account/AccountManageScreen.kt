@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Account
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.DeductionTool
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import kotlinx.coroutines.launch
 
@@ -51,25 +54,29 @@ fun AccountManageScreen(container: AppContainer) {
 
     Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { showAddDialog = true }) { Text("新增账户") }
+            Button(
+                onClick = { showAddDialog = true },
+                shape = MiuixShape.Pill,
+            ) { Text("新增账户") }
         }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(accounts, key = { it.id }) { acc ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { editing = acc }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(acc.name, color = colors.onBackground, fontWeight = FontWeight.Bold)
-                        Text(
-                            "${if (acc.type == Account.Type.ASSET) "资产" else "负债"} · ${acc.groupCode} · ¥${acc.balance}",
-                            color = colors.onBackground, fontSize = 12.sp,
-                        )
-                        val bound = tools.count { it.accountId == acc.id }
-                        Text("绑定工具 $bound 个", color = colors.onBackground, fontSize = 11.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                MiuixCard {
+                    accounts.forEach { acc ->
+                        MiuixCardRow(modifier = Modifier.clickable { editing = acc }) {
+                            Column(Modifier.weight(1f)) {
+                                Text(acc.name, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(
+                                    "${if (acc.type == Account.Type.ASSET) "资产" else "负债"} · ${acc.groupCode} · ¥${acc.balance}",
+                                    color = colors.secondaryText, fontSize = 12.sp,
+                                )
+                                val bound = tools.count { it.accountId == acc.id }
+                                Text("绑定工具 $bound 个", color = colors.secondaryText, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { pendingArchive = acc }) { Text("归档", color = colors.primary) }
+                        }
                     }
-                    TextButton(onClick = { pendingArchive = acc }) { Text("归档", color = colors.onBackground) }
                 }
             }
         }

@@ -7,16 +7,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,13 +38,19 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import androidx.fragment.app.FragmentActivity
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.account.AccountManageScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.bill.BillListScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.record.RecordScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.settings.SettingsScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.wealth.WealthScreen
+import io.github.lfysbnzkdxr.ledgerflow.app.data.repository.ThemeMode
 import io.github.lfysbnzkdxr.ledgerflow.app.security.AppLockState
 import io.github.lfysbnzkdxr.ledgerflow.app.security.BiometricGate
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinHost
@@ -71,7 +80,10 @@ class MainActivity : FragmentActivity() {
         ) == BiometricManager.BIOMETRIC_SUCCESS
 
         setContent {
-            SkinHost {
+            val themeMode by container.settingsStore.themeMode.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val dark = themeMode == ThemeMode.DARK || (themeMode == ThemeMode.SYSTEM && systemDark)
+            SkinHost(darkMode = dark) {
                 val colors = skinColors()
                 val lockEnabled by container.settingsStore.biometricLockEnabled.collectAsState()
                 val gateActive = !skipGate && lockEnabled && biometricAvailable
@@ -120,12 +132,18 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun LockScreen(colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens, onUnlock: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(colors.background).systemBarsPadding().padding(16.dp),
+        Modifier.fillMaxSize().background(colors.background).systemBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("记账本已锁定", color = colors.onBackground)
-        Button(onClick = onUnlock) { Text("生物解锁") }
+        Text("已锁定", color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("验证生物特征以查看账本", color = colors.secondaryText, fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 32.dp))
+        Button(
+            onClick = onUnlock,
+            shape = MiuixShape.Pill,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("生物解锁", fontSize = 16.sp) }
     }
 }
 
@@ -154,31 +172,29 @@ private fun MainNavigationContent(
         if (showAccounts) showAccounts = false else editingId = null
     }
 
+    val navColors = skinColors()
     Scaffold(
         topBar = {
             if (drillDown) {
                 TopAppBar(
-                    title = { Text(upTitle) },
+                    title = { Text(upTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
-                        TextButton(onClick = onUp) { Text("‹ 返回") }
+                        TextButton(onClick = onUp) { Text("‹ 返回", color = navColors.primary) }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = navColors.background,
+                        titleContentColor = navColors.onBackground,
+                    ),
                 )
             }
         },
         bottomBar = {
             if (!drillDown) {
-                NavigationBar {
-                    val items = listOf("记一笔", "财富", "账单", "设置")
-                    items.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = selected == index,
-                            onClick = { editingId = null; showAccounts = false; selected = index },
-                            icon = { Text(if (index == 0) "＋" else if (index == 1) "¥" else if (index == 2) "≡" else "⚙") },
-                            label = { Text(label) },
-                        )
-                    }
-                }
+                MiuixBottomNav(
+                    selected = selected,
+                    colors = navColors,
+                    onSelect = { editingId = null; showAccounts = false; selected = it },
+                )
             }
         },
     ) { innerPadding ->
@@ -198,6 +214,53 @@ private fun MainNavigationContent(
                     biometricAvailable = biometricAvailable,
                     onOpenAccounts = { showAccounts = true },
                 )
+            }
+        }
+    }
+}
+
+/** Miuix 风格悬浮胶囊底部导航：浅色底 + 选中项胶囊高亮。 */
+@Composable
+private fun MiuixBottomNav(
+    selected: Int,
+    colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens,
+    onSelect: (Int) -> Unit,
+) {
+    val labels = listOf("记一笔", "财富", "账单", "设置")
+    val icons = listOf("＋", "¥", "≡", "⚙")
+    Box(Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(colors.card),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            labels.forEachIndexed { index, label ->
+                val active = selected == index
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(if (active) colors.track else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable { onSelect(index) }
+                        .padding(vertical = 8.dp),
+                ) {
+                    Text(
+                        icons[index],
+                        color = if (active) colors.primary else colors.secondaryText,
+                        fontSize = 20.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    )
+                    Text(
+                        label,
+                        color = if (active) colors.onBackground else colors.secondaryText,
+                        fontSize = 11.sp,
+                    )
+                }
             }
         }
     }

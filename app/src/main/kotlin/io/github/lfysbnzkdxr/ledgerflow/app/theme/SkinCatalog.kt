@@ -6,11 +6,12 @@ package io.github.lfysbnzkdxr.ledgerflow.app.theme
  */
 object SkinCatalog {
     val all: List<SkinDefinition> = listOf(
+        MiuixSkin,
         MaterialSkin,
-        // 后续：MiuixSkin, LiquidGlassSkin, ...（各自实现 SkinDefinition）
+        // 后续：LiquidGlassSkin, ...（各自实现 SkinDefinition）
     )
 
-    fun find(id: String): SkinDefinition = all.firstOrNull { it.id == id } ?: MaterialSkin
+    fun find(id: String): SkinDefinition = all.firstOrNull { it.id == id } ?: MiuixSkin
 
-    const val DEFAULT_ID = "material3"
+    const val DEFAULT_ID = "miuix"
 }

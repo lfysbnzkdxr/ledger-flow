@@ -13,6 +13,9 @@ val LocalSkin = compositionLocalOf<SkinDefinition> {
     error("LocalSkin 未在 SkinHost 中提供")
 }
 
+/** 当前是否深色模式；业务调用 skinColors() 时默认取此值。 */
+val LocalDarkMode = compositionLocalOf { false }
+
 /**
  * 皮肤宿主：注入当前皮肤，并把主题安装【委托给皮肤自己】。
  * 切换皮肤 = 替换 skin 实例，整棵 UI 树自动重组；SkinHost 不含任何具体主题代码。
@@ -23,7 +26,7 @@ fun SkinHost(
     darkMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalSkin provides skin) {
+    CompositionLocalProvider(LocalSkin provides skin, LocalDarkMode provides darkMode) {
         skin.Theme(dark = darkMode, content = content)
     }
 }
@@ -41,6 +44,6 @@ fun SkinEffectSurface(
     LocalSkin.current.EffectSurface(effect = effect, modifier = modifier, content = content)
 }
 
-/** 读取当前皮肤的语义颜色（按明暗）。 */
+/** 读取当前皮肤的语义颜色（默认按当前明暗模式）。 */
 @Composable
-fun skinColors(dark: Boolean = false): SkinColorTokens = LocalSkin.current.colorTokens(dark)
+fun skinColors(dark: Boolean = LocalDarkMode.current): SkinColorTokens = LocalSkin.current.colorTokens(dark)

@@ -4,12 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,13 +17,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Transaction
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -46,26 +44,29 @@ fun BillListScreen(
     var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
-        Text("账单流水", color = colors.onBackground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(txs, key = { it.id }) { tx ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onEdit(tx.id) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            if (tx.type == Transaction.Type.EXPENSE) "支出" else "收入",
-                            color = colors.onBackground, fontWeight = FontWeight.Bold,
-                        )
-                        Text(formatTime(tx.occurredAt), color = colors.onBackground, fontSize = 12.sp)
-                        tx.note?.let { Text(it, color = colors.onBackground, fontSize = 12.sp) }
+        Text("账单流水", color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 12.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                MiuixCard {
+                    txs.forEach { tx ->
+                        MiuixCardRow(modifier = Modifier.clickable { onEdit(tx.id) }) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (tx.type == Transaction.Type.EXPENSE) "支出" else "收入",
+                                    color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                                )
+                                Text(formatTime(tx.occurredAt), color = colors.secondaryText, fontSize = 12.sp)
+                                tx.note?.let { Text(it, color = colors.secondaryText, fontSize = 12.sp) }
+                            }
+                            Text(
+                                "${if (tx.type == Transaction.Type.EXPENSE) "-" else "+"}${tx.amount}",
+                                color = if (tx.type == Transaction.Type.EXPENSE) colors.onSurface else colors.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            TextButton(onClick = { pendingDelete = tx }) { Text("删除", color = colors.primary) }
+                        }
                     }
-                    Text(
-                        "${if (tx.type == Transaction.Type.EXPENSE) "-" else "+"}${tx.amount}",
-                        color = colors.onBackground, fontWeight = FontWeight.Bold,
-                    )
-                    TextButton(onClick = { pendingDelete = tx }) { Text("删除", color = colors.onBackground) }
                 }
             }
         }

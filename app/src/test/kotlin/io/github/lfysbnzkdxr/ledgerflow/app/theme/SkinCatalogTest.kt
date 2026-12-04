@@ -29,8 +29,8 @@ class SkinCatalogTest {
     @Test
     fun `语义token不依赖Material类型`() {
         // 契约回归：SkinColorTokens 是自有 data class，字段均为基础/Color 类型
-        val tokens = MaterialSkin.colorTokens
+        val tokens = MiuixSkin.colorTokens
         assertTrue(tokens.primary != tokens.background)
-        assertEquals(16f, MaterialSkin.shapeTokens.cornerRadius)
+        assertEquals(16f, MiuixSkin.shapeTokens.cornerRadius)
     }
 }

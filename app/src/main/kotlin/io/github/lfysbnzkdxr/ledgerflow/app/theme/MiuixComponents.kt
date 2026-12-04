@@ -1,0 +1,143 @@
+package io.github.lfysbnzkdxr.ledgerflow.app.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Miuix 风格通用组件：分组卡片 / 分组标题 / 设置行。
+ * 只依赖语义 token，皮肤可替换；这里用 Miuix 的具体几何但颜色全部来自当前皮肤。
+ */
+
+/** 白色（深色黑）圆角分组卡片，内部行之间自动分割线。 */
+@Composable
+fun MiuixCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = skinColors()
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MiuixShape.Card)
+            .background(c.card)
+            .padding(vertical = 4.dp),
+        content = content,
+    )
+}
+
+/** 卡片内一行，行间细分割线。 */
+@Composable
+fun MiuixCardRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val c = skinColors()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .padding(horizontal = 16.dp)
+            .background(c.outline.copy(alpha = 0.5f)),
+    )
+}
+
+/** 分组标题（小号灰蓝字，Miuix 风格）。 */
+@Composable
+fun MiuixSectionTitle(text: String, modifier: Modifier = Modifier) {
+    val c = skinColors()
+    Text(
+        text,
+        color = c.secondaryText,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
+    )
+}
+
+/** 设置行：标题 + 副标题 + 开关。 */
+@Composable
+fun MiuixSwitchRow(
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val c = skinColors()
+    MiuixCardRow(modifier = Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = if (enabled) c.onSurface else c.secondaryText, fontSize = 16.sp)
+            if (summary != null) {
+                Text(summary, color = c.secondaryText, fontSize = 12.sp)
+            }
+        }
+        MiuixSwitch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** 设置行：标题 + 右箭头（下钻），整行可点。 */
+@Composable
+fun MiuixArrowRow(title: String, onClick: () -> Unit) {
+    val c = skinColors()
+    MiuixCardRow(modifier = Modifier.clickable(onClick = onClick)) {
+        Text(title, color = c.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text("›", color = c.secondaryText, fontSize = 26.sp)
+    }
+}
+
+/** Miuix 蓝色胶囊开关。 */
+@Composable
+fun MiuixSwitch(
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val c = skinColors()
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = c.primary,
+            uncheckedThumbColor = Color.White,
+            uncheckedTrackColor = c.track,
+            disabledCheckedThumbColor = Color.White,
+            disabledCheckedTrackColor = c.disabledPrimary,
+            disabledUncheckedThumbColor = Color.White,
+            disabledUncheckedTrackColor = c.track,
+        ),
+    )
+}
+
+/** 分组标题下的留白隔断。 */
+@Composable
+fun MiuixSpacer(height: Int = 12) {
+    Box(Modifier.fillMaxWidth().height(height.dp))
+}
