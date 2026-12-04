@@ -12,5 +12,8 @@ settingsEvaluated { settings ->
         clear()
         google()
         mavenCentral()
+        // Xposed API is not published to Maven Central; it lives in these repos.
+        maven { url = uri("https://api.xposed.info/") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
     }
 }
