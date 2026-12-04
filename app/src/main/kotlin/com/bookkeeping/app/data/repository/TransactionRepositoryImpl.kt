@@ -30,6 +30,8 @@ class TransactionRepositoryImpl(
     override fun observeRecent(limit: Int): Flow<List<Transaction>> =
         txDao.page(limit, 0).map { list -> list.map { it.toDomain() } }
 
+    override suspend fun findById(id: Long): Transaction? = txDao.findById(id)?.toDomain()
+
     override suspend fun createDraft(draft: TxDraft): Long = db.withTransaction {
         // 1) 内核校验（payable + balanced）在插入前执行，失败即回滚
         val entries = LedgerKernel.buildEntries(draft, txId = 0)

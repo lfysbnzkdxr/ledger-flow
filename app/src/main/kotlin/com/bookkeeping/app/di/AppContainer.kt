@@ -44,7 +44,7 @@ class AppContainer(private val context: Context) {
     }
 
     val paymentChannelRepository: PaymentChannelRepository by lazy {
-        PaymentChannelRepositoryImpl(database)
+        PaymentChannelRepositoryImpl(database, appContext)
     }
 
     val categoryRepository: CategoryRepository by lazy {

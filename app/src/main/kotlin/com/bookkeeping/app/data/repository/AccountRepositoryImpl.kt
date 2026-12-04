@@ -24,8 +24,14 @@ class AccountRepositoryImpl(
     override fun observeAll(): Flow<List<Account>> =
         accountDao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun create(account: Account) {
-        accountDao.insert(account.toEntity())
+    override suspend fun create(account: Account): Long = accountDao.insert(account.toEntity())
+
+    override suspend fun update(account: Account) {
+        accountDao.update(account.toEntity())
+    }
+
+    override suspend fun archive(id: Long) {
+        accountDao.archive(id, System.currentTimeMillis())
     }
 
     override suspend fun adjustBalance(id: Long, delta: Money) {

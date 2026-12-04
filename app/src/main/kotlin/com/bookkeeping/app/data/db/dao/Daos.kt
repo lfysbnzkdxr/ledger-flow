@@ -4,7 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room.Update
 import com.bookkeeping.app.data.db.entity.AccountEntity
 import com.bookkeeping.app.data.db.entity.CategoryEntity
 import com.bookkeeping.app.data.db.entity.ChannelToolSupportEntity
@@ -73,6 +73,12 @@ interface AccountDao {
 
     @Query("SELECT COUNT(*) FROM accounts")
     suspend fun count(): Int
+
+    @Update
+    suspend fun update(account: AccountEntity)
+
+    @Query("UPDATE accounts SET archived = 1, updatedAt = :now WHERE id = :id")
+    suspend fun archive(id: Long, now: Long)
 }
 
 @Dao
@@ -115,6 +121,9 @@ interface DeductionToolDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(tool: DeductionToolEntity): Long
+
+    @Update
+    suspend fun update(tool: DeductionToolEntity)
 }
 
 @Dao
