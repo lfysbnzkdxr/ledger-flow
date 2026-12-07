@@ -24,7 +24,7 @@ interface SkinDefinition {
 
     /**
      * 由皮肤安装自己的主题树。
-     * MaterialSkin 内部安装 MaterialTheme；MiuixSkin 可安装自己的主题。
+     * 每个皮肤自行安装自己的主题（如 MiuixSkin 安装 MiuixTheme）。
      * SkinHost 只调用此方法，不感知任何具体主题实现。
      */
     @Composable

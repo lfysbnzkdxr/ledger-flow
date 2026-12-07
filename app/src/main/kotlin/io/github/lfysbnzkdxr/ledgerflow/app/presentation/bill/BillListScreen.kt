@@ -4,12 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +26,9 @@ import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixDivider
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.window.WindowDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,8 +46,6 @@ fun BillListScreen(
     var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
-        Text("账单流水", color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (txs.isEmpty()) {
                 item {
@@ -72,7 +71,7 @@ fun BillListScreen(
                                     color = if (tx.type == Transaction.Type.EXPENSE) colors.onSurface else colors.primary,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                TextButton(onClick = { pendingDelete = tx }) { Text("删除", color = colors.primary) }
+                                TextButton(text = "删除", onClick = { pendingDelete = tx })
                             }
                         }
                     }
@@ -81,19 +80,21 @@ fun BillListScreen(
         }
     }
 
-    pendingDelete?.let { tx ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("删除这笔记录？") },
-            text = { Text("删除后将回滚账户余额。") },
-            confirmButton = {
-                TextButton(onClick = {
+    WindowDialog(
+        show = pendingDelete != null,
+        title = "删除这笔记录？",
+        summary = "删除后余额会同步回退，且不可恢复。",
+        onDismissRequest = { pendingDelete = null },
+    ) {
+        Row(horizontalArrangement = Arrangement.End) {
+            TextButton(text = "取消", onClick = { pendingDelete = null })
+            TextButton(text = "删除", onClick = {
+                pendingDelete?.let { tx ->
                     scope.launch { container.transactionRepository.delete(tx.id) }
-                    pendingDelete = null
-                }) { Text("删除") }
-            },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } },
-        )
+                }
+                pendingDelete = null
+            })
+        }
     }
 }
 

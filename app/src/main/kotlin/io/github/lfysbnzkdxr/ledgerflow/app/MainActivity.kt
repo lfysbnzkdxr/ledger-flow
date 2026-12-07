@@ -7,24 +7,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -39,11 +29,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import androidx.fragment.app.FragmentActivity
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.account.AccountManageScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.bill.BillListScreen
@@ -56,6 +44,20 @@ import io.github.lfysbnzkdxr.ledgerflow.app.security.BiometricGate
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinHost
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import io.github.lfysbnzkdxr.ledgerflow.app.BuildConfig
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Store
 
 /** P0 主入口：生物锁 gate + 底部导航（记一笔 / 财富 / 账单 / 设置）。 */
 class MainActivity : FragmentActivity() {
@@ -141,13 +143,12 @@ private fun LockScreen(colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinCo
             modifier = Modifier.padding(top = 8.dp, bottom = 32.dp))
         Button(
             onClick = onUnlock,
-            shape = MiuixShape.Pill,
+            cornerRadius = 28.dp,
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("生物解锁", fontSize = 16.sp) }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainNavigationContent(
     container: io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer,
@@ -156,51 +157,78 @@ private fun MainNavigationContent(
     var selected by remember { mutableIntStateOf(0) }
     var editingId by remember { mutableStateOf<Long?>(null) }
     var showAccounts by remember { mutableStateOf(false) }
+    var showAddAccount by remember { mutableStateOf(false) }
 
-    // 系统返回键：二级页先消费，返回上级而不是直接退出 Activity。
-    BackHandler(enabled = showAccounts) { showAccounts = false }
-    BackHandler(enabled = editingId != null) { editingId = null }
+    // 系统返回键：按层级逐层消费，避免弹窗打开时直接关掉整个二级页。
+    val anyOverlay = showAddAccount || showAccounts || editingId != null
+    BackHandler(enabled = anyOverlay) {
+        when {
+            showAddAccount -> showAddAccount = false
+            showAccounts -> { showAccounts = false; showAddAccount = false }
+            editingId != null -> editingId = null
+        }
+    }
 
-    // 下钻页（账户管理 / 编辑交易）用标准 TopAppBar + 隐藏底部导航，形成真正的二级目录。
+    // 统一顶栏：所有页面（主页四栏 + 下钻页）共用 Miuix TopAppBar，标题高度一致。
     val drillDown = showAccounts || editingId != null
-    val upTitle = when {
+    val screenTitle = when {
         showAccounts -> "账户管理"
         editingId != null -> "编辑交易"
-        else -> ""
+        selected == 0 -> "记一笔"
+        selected == 1 -> "财富"
+        selected == 2 -> "账单流水"
+        selected == 3 -> "设置"
+        else -> "记一笔"
     }
     val onUp: () -> Unit = {
-        if (showAccounts) showAccounts = false else editingId = null
+        if (showAccounts) { showAccounts = false; showAddAccount = false } else editingId = null
     }
 
     val navColors = skinColors()
     Scaffold(
         topBar = {
-            if (drillDown) {
-                TopAppBar(
-                    title = { Text(upTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        TextButton(onClick = onUp) { Text("‹ 返回", color = navColors.primary) }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = navColors.background,
-                        titleContentColor = navColors.onBackground,
-                    ),
-                )
-            }
+            TopAppBar(
+                title = screenTitle,
+                color = navColors.background,
+                titleColor = navColors.onBackground,
+                navigationIcon = {
+                    if (drillDown) {
+                        IconButton(onClick = onUp) {
+                            Icon(
+                                imageVector = MiuixIcons.Back,
+                                contentDescription = "返回",
+                                tint = navColors.onBackground,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (showAccounts) {
+                        Button(
+                            onClick = { showAddAccount = true },
+                            cornerRadius = 28.dp,
+                        ) { Text("新增账户") }
+                    }
+                },
+            )
         },
         bottomBar = {
             if (!drillDown) {
                 MiuixBottomNav(
                     selected = selected,
                     colors = navColors,
-                    onSelect = { editingId = null; showAccounts = false; selected = it },
+                    onSelect = { editingId = null; showAccounts = false; showAddAccount = false; selected = it },
                 )
             }
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when {
-                showAccounts -> AccountManageScreen(container)
+                showAccounts -> AccountManageScreen(
+                    container = container,
+                    showAddDialog = showAddAccount,
+                    onAddDialogDismiss = { showAddAccount = false },
+                )
                 editingId != null -> RecordScreen(
                     container = container,
                     editingId = editingId,
@@ -212,14 +240,14 @@ private fun MainNavigationContent(
                 selected == 3 -> SettingsScreen(
                     container = container,
                     biometricAvailable = biometricAvailable,
-                    onOpenAccounts = { showAccounts = true },
+                    onOpenAccounts = { showAccounts = true; showAddAccount = false },
                 )
             }
         }
     }
 }
 
-/** Miuix 风格悬浮胶囊底部导航：浅色底 + 选中项胶囊高亮。 */
+/** Miuix 风格底部导航：记一笔 / 财富 / 账单 / 设置。 */
 @Composable
 private fun MiuixBottomNav(
     selected: Int,
@@ -227,41 +255,20 @@ private fun MiuixBottomNav(
     onSelect: (Int) -> Unit,
 ) {
     val labels = listOf("记一笔", "财富", "账单", "设置")
-    val icons = listOf("＋", "¥", "≡", "⚙")
-    Box(Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .background(colors.card),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            labels.forEachIndexed { index, label ->
-                val active = selected == index
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(if (active) colors.track else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable { onSelect(index) }
-                        .padding(vertical = 8.dp),
-                ) {
-                    Text(
-                        icons[index],
-                        color = if (active) colors.primary else colors.secondaryText,
-                        fontSize = 20.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    )
-                    Text(
-                        label,
-                        color = if (active) colors.onBackground else colors.secondaryText,
-                        fontSize = 11.sp,
-                    )
-                }
-            }
+    val icons = listOf(MiuixIcons.Add, MiuixIcons.Store, MiuixIcons.ListView, MiuixIcons.Settings)
+    NavigationBar(
+        modifier = Modifier,
+        color = colors.background,
+        showDivider = false,
+        defaultWindowInsetsPadding = true,
+    ) {
+        labels.forEachIndexed { index, label ->
+            NavigationBarItem(
+                selected = selected == index,
+                onClick = { onSelect(index) },
+                icon = icons[index],
+                label = label,
+            )
         }
     }
 }

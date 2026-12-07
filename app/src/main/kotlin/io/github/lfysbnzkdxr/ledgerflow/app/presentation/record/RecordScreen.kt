@@ -10,17 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,15 +34,18 @@ import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Category
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Transaction
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
-import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixDivider
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 
 /**
- * 记一笔（PRD §3）：类型分段 / 大号金额 / 单级分类网格 / 渠道-工具两级联动 / 减免折叠 / 保存。
+ * 记一笔：类型分段 / 金额 / 官方 Miuix 悬浮下拉（分类、支付渠道、扣款工具）/ 减免折叠 / 保存。
  * 编辑模式：传入 editingId 时标题与按钮切换。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordScreen(
     container: AppContainer,
@@ -98,11 +94,6 @@ fun RecordScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            if (editingId != null) "编辑交易" else "记一笔",
-            color = colors.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-        )
-
         // 类型分段（Miuix 胶囊选择）
         MiuixCard {
             Row(Modifier.fillMaxWidth().padding(8.dp)) {
@@ -124,49 +115,53 @@ fun RecordScreen(
             }
         }
 
-        // 大号金额（键盘式录入）
+        // 大号金额（直接输入）
         MiuixCard {
-            Text(
-                if (amountInput.isBlank()) "¥ 0" else "¥ $amountInput",
-                color = colors.primary, fontSize = 44.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), textAlign = TextAlign.Center,
+            TextField(
+                value = amountInput,
+                onValueChange = vm::onAmountChange,
+                label = "金额（元）",
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                textStyle = TextStyle(
+                    color = colors.primary, fontSize = 36.sp, fontWeight = FontWeight.Bold,
+                ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             )
         }
 
-        // 单级分类网格（按当前类型过滤）
-        MiuixSectionTitle("分类")
+        // 分类：官方 Miuix 悬浮下拉
         MiuixCard {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.height(128.dp).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(visibleCategories) { cat ->
-                    CategoryChip(
-                        cat = cat,
-                        selected = selectedCategoryId == cat.id,
-                        color = colors,
-                        onClick = { vm.selectCategory(cat.id) },
-                    )
-                }
-            }
+            OverlayDropdownPreference(
+                title = "分类",
+                items = visibleCategories.map { it.name },
+                selectedIndex = visibleCategories.indexOfFirst { it.id == selectedCategoryId },
+                onSelectedIndexChange = { index ->
+                    visibleCategories.getOrNull(index)?.let { vm.selectCategory(it.id) }
+                },
+            )
         }
 
-        // 两级联动：渠道 → 工具
-        MiuixSectionTitle("支付方式")
+        // 支付方式：渠道 → 工具（官方 Miuix 悬浮下拉）
         MiuixCard {
-            Column(Modifier.padding(8.dp)) {
-                ChannelToolSelector(
-                    channels = channels,
-                    tools = tools,
-                    selectedChannelId = selectedChannelId,
-                    selectedToolId = selectedToolId,
-                    colors = colors,
-                    onChannel = { vm.selectChannel(it) },
-                    onTool = { vm.selectTool(it) },
-                )
-            }
+            OverlayDropdownPreference(
+                title = "支付渠道",
+                items = channels.map { it.name },
+                selectedIndex = channels.indexOfFirst { it.id == selectedChannelId },
+                onSelectedIndexChange = { index ->
+                    channels.getOrNull(index)?.let { vm.selectChannel(it.id) }
+                },
+            )
+            MiuixDivider()
+            OverlayDropdownPreference(
+                title = "扣款工具",
+                items = tools.map { it.name },
+                selectedIndex = tools.indexOfFirst { it.id == selectedToolId },
+                enabled = selectedChannelId != null,
+                onSelectedIndexChange = { index ->
+                    tools.getOrNull(index)?.let { vm.selectTool(it.id) }
+                },
+            )
         }
 
         // 减免折叠（仅支出）
@@ -185,11 +180,12 @@ fun RecordScreen(
                         Text("¥ ${discountInput.ifBlank { "0" }}", color = colors.secondaryText)
                     }
                     if (discountExpanded) {
-                        OutlinedTextField(
+                        TextField(
                             value = discountInput,
                             onValueChange = vm::onDiscountChange,
-                            label = { Text("减免金额（元）") },
+                            label = "减免金额（元）",
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         )
                     }
@@ -199,18 +195,14 @@ fun RecordScreen(
 
         // 备注
         MiuixCard {
-            OutlinedTextField(
+            TextField(
                 value = note,
                 onValueChange = vm::onNoteChange,
-                label = { Text("备注（选填）") },
+                label = "备注（选填）",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-
-        // 常驻数字键盘（PRD §3.1）：±×÷，3 秒记一笔
-        MiuixSectionTitle("输入金额")
-        NumericKeypad(colors = colors, vm = vm)
 
         if (message != null) {
             Text(message!!, color = colors.primary, fontSize = 13.sp)
@@ -219,139 +211,11 @@ fun RecordScreen(
         Button(
             onClick = { vm.save() },
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = MiuixShape.Pill,
+            cornerRadius = 28.dp,
         ) {
             Text(if (editingId != null) "保存修改" else "保存", fontSize = 16.sp)
         }
     }
-}
-
-@Composable
-private fun CategoryChip(cat: Category, selected: Boolean, color: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens, onClick: () -> Unit) {
-    Text(
-        cat.name,
-        color = if (selected) Color.White else color.onSurface,
-        fontSize = 13.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MiuixShape.Small)
-            .background(if (selected) color.primary else color.track)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ChannelToolSelector(
-    channels: List<io.github.lfysbnzkdxr.ledgerflow.app.domain.model.PaymentChannel>,
-    tools: List<io.github.lfysbnzkdxr.ledgerflow.app.domain.model.DeductionTool>,
-    selectedChannelId: Long?,
-    selectedToolId: Long?,
-    colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens,
-    onChannel: (Long) -> Unit,
-    onTool: (Long) -> Unit,
-) {
-    var channelExpanded by remember { mutableStateOf(false) }
-    var toolExpanded by remember { mutableStateOf(false) }
-    val channelName = channels.firstOrNull { it.id == selectedChannelId }?.name ?: "选择渠道"
-    val toolName = tools.firstOrNull { it.id == selectedToolId }?.name ?: "选择工具"
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExposedDropdownMenuBox(expanded = channelExpanded, onExpandedChange = { channelExpanded = it }, modifier = Modifier.weight(1f)) {
-            OutlinedTextField(
-                value = channelName, onValueChange = {}, readOnly = true,
-                label = { Text("支付渠道") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(channelExpanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(), singleLine = true,
-            )
-            ExposedDropdownMenu(expanded = channelExpanded, onDismissRequest = { channelExpanded = false }) {
-                channels.forEach { ch ->
-                    DropdownMenuItem(text = { Text(ch.name) }, onClick = {
-                        onChannel(ch.id); channelExpanded = false
-                    })
-                }
-            }
-        }
-        ExposedDropdownMenuBox(expanded = toolExpanded, onExpandedChange = { toolExpanded = it }, modifier = Modifier.weight(1f)) {
-            OutlinedTextField(
-                value = toolName, onValueChange = {}, readOnly = true,
-                label = { Text("扣款工具") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(toolExpanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(), singleLine = true,
-                enabled = selectedChannelId != null,
-            )
-            ExposedDropdownMenu(expanded = toolExpanded, onDismissRequest = { toolExpanded = false }) {
-                tools.forEach { t ->
-                    DropdownMenuItem(text = { Text(t.name) }, onClick = {
-                        onTool(t.id); toolExpanded = false
-                    })
-                }
-            }
-        }
-    }
-}
-
-/**
- * 常驻数字键盘（PRD §3.1）：7 8 9 ÷ / 4 5 6 × / 1 2 3 − / . 0 ⌫ +。
- * 每键可点，运算符走 ViewModel 计算器，结果联动大号金额。
- */
-@Composable
-private fun NumericKeypad(
-    colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens,
-    vm: RecordViewModel,
-) {
-    val keys = listOf(
-        "7", "8", "9", "÷",
-        "4", "5", "6", "×",
-        "1", "2", "3", "−",
-        ".", "0", "⌫", "+",
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        keys.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { key ->
-                    KeyButton(
-                        key = key, colors = colors, modifier = Modifier.weight(1f),
-                        onClick = {
-                            when (key) {
-                                "÷" -> vm.pressOperator('÷')
-                                "×" -> vm.pressOperator('×')
-                                "−" -> vm.pressOperator('−')
-                                "+" -> vm.pressOperator('+')
-                                "⌫" -> vm.pressBackspace()
-                                else -> vm.pressKey(key)
-                            }
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun KeyButton(
-    key: String,
-    colors: io.github.lfysbnzkdxr.ledgerflow.app.theme.SkinColorTokens,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val isOperator = key in listOf("÷", "×", "−", "+", "⌫")
-    Text(
-        key,
-        color = if (isOperator) colors.primary else colors.onSurface,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .clip(MiuixShape.Small)
-            .background(colors.card)
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-    )
 }
 
 private fun categoryType(type: Transaction.Type) =

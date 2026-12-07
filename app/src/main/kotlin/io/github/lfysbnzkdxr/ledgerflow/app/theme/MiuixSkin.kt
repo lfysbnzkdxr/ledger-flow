@@ -2,33 +2,23 @@ package io.github.lfysbnzkdxr.ledgerflow.app.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 /**
- * Miuix 风格皮肤（仿 compose-miuix-ui/miuix，不引入其依赖）。
+ * Miuix 皮肤：全局使用官方 Miuix 主题，LocalIndication 也由 MiuixTheme 提供。
  *
  * 视觉取自官方配色：主色 #3482FF、浅灰底、白色圆角分组卡片、胶囊按钮/导航。
- * Material3 具体类型仍被封装在本文件内部，不泄漏到 SkinDefinition 契约。
  */
 object MiuixSkin : SkinDefinition {
     override val id: String = "miuix"
     override val displayName: String = "Miuix"
     override val supportedEffects: Set<SurfaceEffect> = emptySet()
-
-    private val lightColors = lightColorScheme(
-        primary = Primary, onPrimary = Color.White,
-        surface = SurfaceLight, background = BackgroundLight,
-    )
-    private val darkColors = darkColorScheme(
-        primary = PrimaryDark, onPrimary = Color.White,
-        surface = SurfaceDark, background = BackgroundDark,
-    )
 
     private val lightTokens = SkinColorTokens(
         primary = Primary, onPrimary = Color.White,
@@ -53,10 +43,17 @@ object MiuixSkin : SkinDefinition {
 
     @Composable
     override fun Theme(dark: Boolean, content: @Composable () -> Unit) {
-        MaterialTheme(
-            colorScheme = if (dark) darkColors else lightColors,
-            content = content,
-        )
+        // 官方 Miuix 主题：悬浮弹窗/遮罩/组件都从这里取色。
+        // keyColor 用我们的品牌蓝，明暗与当前皮肤状态同步。
+        MiuixTheme(
+            controller = ThemeController(
+                colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+                isDark = dark,
+                keyColor = if (dark) PrimaryDark else Primary,
+            ),
+        ) {
+            content()
+        }
     }
 
     @Composable

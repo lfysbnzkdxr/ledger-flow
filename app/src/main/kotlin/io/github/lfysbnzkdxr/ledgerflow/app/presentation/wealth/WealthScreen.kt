@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +23,7 @@ import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
+import top.yukonga.miuix.kmp.basic.Text
 
 /** 财富总览（PRD §4）：大号净资产 + 总资产/总负债 + 按 group 分组；负余额账户进负债组。 */
 @Composable
@@ -36,9 +36,6 @@ fun WealthScreen(container: AppContainer) {
         Modifier.fillMaxSize().background(c.background).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("财富", color = c.onBackground, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp))
-
         // 净资产大卡片
         MiuixCard {
             Column(

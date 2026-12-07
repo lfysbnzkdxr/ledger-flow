@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lfysbnzkdxr.ledgerflow.app.data.repository.ThemeMode
@@ -25,6 +22,8 @@ import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSwitchRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * 设置页（Miuix 风格）：
@@ -43,14 +42,6 @@ fun SettingsScreen(
     val themeMode by container.settingsStore.themeMode.collectAsState()
 
     Column(Modifier.fillMaxSize().background(c.background).padding(horizontal = 16.dp)) {
-        Text(
-            "设置",
-            color = c.onBackground,
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 20.dp),
-        )
-
         MiuixSectionTitle("安全")
         MiuixCard {
             MiuixSwitchRow(

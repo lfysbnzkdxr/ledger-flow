@@ -10,12 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,7 +32,6 @@ import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Account
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.DeductionTool
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
-import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixShape
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import kotlinx.coroutines.launch
 
@@ -42,24 +40,20 @@ import kotlinx.coroutines.launch
  * 余额由分录驱动，不在此直接改（保持 Entry 事实源）。
  */
 @Composable
-fun AccountManageScreen(container: AppContainer) {
+fun AccountManageScreen(
+    container: AppContainer,
+    showAddDialog: Boolean,
+    onAddDialogDismiss: () -> Unit,
+) {
     val colors = skinColors()
     val scope = rememberCoroutineScope()
     val accounts by container.accountRepository.observeAll().collectAsState(initial = emptyList())
     val tools by container.paymentChannelRepository.observeAllTools().collectAsState(initial = emptyList())
 
-    var showAddDialog by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Account?>(null) }
     var pendingArchive by remember { mutableStateOf<Account?>(null) }
 
     Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                onClick = { showAddDialog = true },
-                shape = MiuixShape.Pill,
-            ) { Text("新增账户") }
-        }
-
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 MiuixCard {
@@ -74,7 +68,7 @@ fun AccountManageScreen(container: AppContainer) {
                                 val bound = tools.count { it.accountId == acc.id }
                                 Text("绑定工具 $bound 个", color = colors.secondaryText, fontSize = 11.sp)
                             }
-                            TextButton(onClick = { pendingArchive = acc }) { Text("归档", color = colors.primary) }
+                            TextButton(text = "归档", onClick = { pendingArchive = acc })
                         }
                     }
                 }
@@ -86,7 +80,7 @@ fun AccountManageScreen(container: AppContainer) {
         AccountDialog(
             title = "新增账户",
             colors = colors,
-            onDismiss = { showAddDialog = false },
+            onDismiss = onAddDialogDismiss,
             onConfirm = { name, type, group ->
                 scope.launch {
                     val id = container.accountRepository.create(
@@ -97,7 +91,7 @@ fun AccountManageScreen(container: AppContainer) {
                         DeductionTool(name = name, accountId = id, kind = if (type == Account.Type.ASSET)
                             DeductionTool.Kind.ASSET else DeductionTool.Kind.CREDIT)
                     )
-                    showAddDialog = false
+                    onAddDialogDismiss()
                 }
             },
         )
@@ -120,19 +114,21 @@ fun AccountManageScreen(container: AppContainer) {
         )
     }
 
-    pendingArchive?.let { acc ->
-        AlertDialog(
-            onDismissRequest = { pendingArchive = null },
-            title = { Text("归档账户「${acc.name}」？") },
-            text = { Text("归档后不再显示，历史交易不受影响。") },
-            confirmButton = {
-                TextButton(onClick = {
+    WindowDialog(
+        show = pendingArchive != null,
+        title = pendingArchive?.let { "归档账户「${it.name}」？" },
+        summary = "归档后不再显示，历史交易不受影响。",
+        onDismissRequest = { pendingArchive = null },
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(text = "取消", onClick = { pendingArchive = null })
+            pendingArchive?.let { acc ->
+                TextButton(text = "归档", onClick = {
                     scope.launch { container.accountRepository.archive(acc.id) }
                     pendingArchive = null
-                }) { Text("归档") }
-            },
-            dismissButton = { TextButton(onClick = { pendingArchive = null }) { Text("取消") } },
-        )
+                })
+            }
+        }
     }
 }
 
@@ -150,26 +146,27 @@ private fun AccountDialog(
     var type by remember { mutableStateOf(initialType) }
     var group by remember { mutableStateOf(initialGroup) }
 
-    AlertDialog(
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("账户名称") }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = type == Account.Type.ASSET, onClick = { type = Account.Type.ASSET })
-                    Text("资产", color = colors.onBackground)
-                    RadioButton(selected = type == Account.Type.LIABILITY, onClick = { type = Account.Type.LIABILITY })
-                    Text("负债", color = colors.onBackground)
-                }
-                OutlinedTextField(value = group, onValueChange = { group = it }, label = { Text("分组代码") }, singleLine = true)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextField(value = name, onValueChange = { name = it }, label = "账户名称", singleLine = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = type == Account.Type.ASSET, onClick = { type = Account.Type.ASSET })
+                Text("资产", color = colors.onBackground)
+                RadioButton(selected = type == Account.Type.LIABILITY, onClick = { type = Account.Type.LIABILITY })
+                Text("负债", color = colors.onBackground)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim(), type, group.trim().uppercase()) }) {
-                Text("确定")
+            TextField(value = group, onValueChange = { group = it }, label = "分组代码", singleLine = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(text = "取消", onClick = onDismiss)
+                TextButton(
+                    text = "确定",
+                    onClick = { if (name.isNotBlank()) onConfirm(name.trim(), type, group.trim().uppercase()) },
+                )
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-    )
+        }
+    }
 }

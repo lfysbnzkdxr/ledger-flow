@@ -7,7 +7,6 @@ package io.github.lfysbnzkdxr.ledgerflow.app.theme
 object SkinCatalog {
     val all: List<SkinDefinition> = listOf(
         MiuixSkin,
-        MaterialSkin,
         // 后续：LiquidGlassSkin, ...（各自实现 SkinDefinition）
     )
 

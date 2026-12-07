@@ -3,7 +3,6 @@ package io.github.lfysbnzkdxr.ledgerflow.app.presentation.record
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import io.github.lfysbnzkdxr.ledgerflow.app.domain.AmountCalculator
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Account
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Category
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.DeductionTool
@@ -39,8 +38,7 @@ class RecordViewModel(
     private val _type = MutableStateFlow(Transaction.Type.EXPENSE)
     val type: StateFlow<Transaction.Type> = _type.asStateFlow()
 
-    /** 键盘式金额输入：由计算器驱动显示。 */
-    private val calculator = AmountCalculator()
+    /** 金额输入：直接录入十进制金额文本。 */
     private val _amountInput = MutableStateFlow("")
     val amountInput: StateFlow<String> = _amountInput.asStateFlow()
 
@@ -88,14 +86,13 @@ class RecordViewModel(
     private suspend fun loadForEdit(id: Long) {
         val tx = txRepo.findById(id) ?: return
         _type.value = tx.type
-        calculator.load(tx.amount.minor)
-        _amountInput.value = calculator.displayValue
+        _amountInput.value = formatMinor(tx.amount.minor)
         _discountInput.value = if (tx.discount.minor == 0L) "" else formatMinor(tx.discount.minor)
         _note.value = tx.note.orEmpty()
         _selectedCategoryId.value = tx.categoryId
         _selectedChannelId.value = tx.channelId
         _selectedToolId.value = tx.deductionToolId
-        if (tx.channelId != null) selectChannel(tx.channelId!!)
+        if (tx.channelId != null) selectChannel(tx.channelId)
     }
 
     fun setType(type: Transaction.Type) {
@@ -104,39 +101,22 @@ class RecordViewModel(
         _selectedCategoryId.value = null
     }
 
-    /** 数字键/小数点：键盘输入统一入口。 */
-    fun pressKey(key: String) {
-        calculator.input(key)
-        _amountInput.value = calculator.displayText()
-    }
-
-    /** 运算符键：+ − × ÷。 */
-    fun pressOperator(op: Char) {
-        try {
-            calculator.operator(op)
-        } catch (e: IllegalArgumentException) {
-            _message.value = e.message
-        }
-        _amountInput.value = calculator.displayText()
-    }
-
-    fun pressEquals() {
-        calculator.equals()
-        _amountInput.value = calculator.displayText()
-    }
-
-    fun pressBackspace() {
-        calculator.backspace()
-        _amountInput.value = calculator.displayText()
-    }
-
-    fun clearAmount() {
-        calculator.clear()
-        _amountInput.value = ""
+    /** 金额输入：只保留数字和一个小数点（逗号归一化为点）。 */
+    fun onAmountChange(value: String) {
+        _amountInput.value = sanitizeDecimalInput(value)
     }
 
     fun onDiscountChange(value: String) {
-        _discountInput.value = value.filter { it.isDigit() || it == '.' }
+        _discountInput.value = sanitizeDecimalInput(value)
+    }
+
+    /** 过滤非法字符、将部分区域的小数点逗号归一化为 '.'，且只保留第一个小数点。 */
+    private fun sanitizeDecimalInput(value: String): String {
+        val normalized = value.replace(',', '.').filter { it.isDigit() || it == '.' }
+        val dots = normalized.count { it == '.' }
+        if (dots <= 1) return normalized
+        val first = normalized.indexOf('.')
+        return normalized.substring(0, first + 1) + normalized.substring(first + 1).replace(".", "")
     }
 
     fun onNoteChange(value: String) { _note.value = value }
@@ -159,7 +139,7 @@ class RecordViewModel(
 
     /** 保存：解析金额 → 确定入账账户（工具的 accountId）→ 构造草稿 → 写入。 */
     fun save() {
-        val amount = calculator.result()
+        val amount = parseMoney(_amountInput.value)
         if (amount == null || amount.minor <= 0) {
             _message.value = "请输入有效金额"
             return
@@ -226,7 +206,6 @@ class RecordViewModel(
     /** 进入页面时重置：新建一笔应清空上次输入，编辑模式保留回填。 */
     fun resetForEntry() {
         if (editingId == null) {
-            calculator.clear()
             _amountInput.value = ""
             _discountInput.value = ""
             _note.value = ""
@@ -251,7 +230,12 @@ class RecordViewModel(
     companion object {
         private fun parseMoney(input: String): Money? {
             if (input.isBlank()) return null
-            return try { Money.fromYuan(input) } catch (e: Exception) { null }
+            return try {
+                val decimal = input.trim().toBigDecimalOrNull()
+                    ?: return null
+                // 与原 AmountCalculator 一致：四舍五入到分，避免截断导致金额缩水
+                Money(decimal.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong())
+            } catch (e: Exception) { null }
         }
 
         private fun formatMinor(minor: Long): String {

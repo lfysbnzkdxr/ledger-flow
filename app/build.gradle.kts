@@ -61,7 +61,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
 
     // Room + SQLCipher：16KB 合规（sqlcipher-android 4.21.0 已验证支持）
@@ -72,6 +71,13 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.biometric)
+
+    // 官方 Miuix：悬浮下拉/遮罩/主题来自官方库；不改动 Kotlin/AGP/Compose BOM 版本。
+    // 注：Miuix 会传递引入 material3-window-size-class（仅 WindowSizeClass 工具类，
+    // 不含 MaterialTheme / 不覆盖 LocalIndication）；为保持官方库内部布局完整，不做 exclude。
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.icons)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
