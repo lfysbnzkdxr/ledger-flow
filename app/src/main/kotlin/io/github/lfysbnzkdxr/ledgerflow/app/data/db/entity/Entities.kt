@@ -1,10 +1,14 @@
 package io.github.lfysbnzkdxr.ledgerflow.app.data.db.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** 资金/信用账户。余额以分存储；负债账户余额为负。 */
-@Entity(tableName = "accounts")
+@Entity(
+    tableName = "accounts",
+    indices = [Index(value = ["archived", "sortOrder"], name = "idx_accounts_archived_sort")],
+)
 data class AccountEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -17,7 +21,21 @@ data class AccountEntity(
 )
 
 /** 交易。首版 type 仅 expense / income（无 transfer）；返现为 income。 */
-@Entity(tableName = "transactions")
+@Entity(
+    tableName = "transactions",
+    indices = [
+        Index(
+            value = ["deleted", "occurredAt", "id"],
+            orders = [Index.Order.ASC, Index.Order.DESC, Index.Order.DESC],
+            name = "idx_tx_deleted_occurred_id",
+        ),
+        Index(
+            value = ["deleted", "type", "occurredAt"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.DESC],
+            name = "idx_tx_deleted_type_occurred",
+        ),
+    ],
+)
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val type: String,
@@ -36,7 +54,13 @@ data class TransactionEntity(
 )
 
 /** 复式分录：内核记账的最小事实。 */
-@Entity(tableName = "entries")
+@Entity(
+    tableName = "entries",
+    indices = [
+        Index(value = ["txId", "lineNo"], name = "idx_entries_tx_line"),
+        Index(value = ["accountId", "txId"], name = "idx_entries_account_tx"),
+    ],
+)
 data class EntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val txId: Long,
@@ -46,7 +70,10 @@ data class EntryEntity(
     val lineNo: Int,
 )
 
-@Entity(tableName = "categories")
+@Entity(
+    tableName = "categories",
+    indices = [Index(value = ["archived", "sortOrder"], name = "idx_categories_archived_sort")],
+)
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -63,7 +90,10 @@ data class PaymentChannelEntity(
     val parentId: Long? = null,
 )
 
-@Entity(tableName = "deduction_tools")
+@Entity(
+    tableName = "deduction_tools",
+    indices = [Index(value = ["accountId"], name = "idx_tools_account")],
+)
 data class DeductionToolEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,

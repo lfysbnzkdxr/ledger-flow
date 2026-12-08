@@ -77,6 +77,8 @@ data class SkinColorTokens(
     val track: Color = outline,
     /** 主色禁用态（Miuix: disabledPrimary / #C2D9FF）。 */
     val disabledPrimary: Color = primary,
+    /** 支出/负债警示色（Miuix: error）。 */
+    val expenseTint: Color = primary,
 )
 
 /** 语义形状 token。 */

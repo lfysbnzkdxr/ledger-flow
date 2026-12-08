@@ -1,5 +1,6 @@
 package io.github.lfysbnzkdxr.ledgerflow.app.data.mapper
 
+import io.github.lfysbnzkdxr.ledgerflow.app.data.db.dao.AccountWithBalanceRow
 import io.github.lfysbnzkdxr.ledgerflow.app.data.db.entity.AccountEntity
 import io.github.lfysbnzkdxr.ledgerflow.app.data.db.entity.CategoryEntity
 import io.github.lfysbnzkdxr.ledgerflow.app.data.db.entity.ChannelToolSupportEntity
@@ -17,7 +18,25 @@ import io.github.lfysbnzkdxr.ledgerflow.shared.money.Money
 
 /** Entity ↔ Domain 映射（统一放 data/mapper，领域层不感知 Room）。 */
 
-fun AccountEntity.toDomain(): Account = Account(
+fun AccountEntity.toDomain(): Account = toDomainWithBalance(balanceMinor)
+
+/**
+ * 用派生视图余额（而非 accounts.balanceMinor 历史缓存列）构造领域账户。
+ * 写入链路不再维护缓存列，读取一律走这条路径。
+ */
+fun AccountEntity.toDomainWithBalance(derivedBalanceMinor: Long): Account = Account(
+    id = id,
+    name = name,
+    type = when (type) {
+        "LIABILITY" -> Account.Type.LIABILITY
+        else -> Account.Type.ASSET
+    },
+    groupCode = groupCode,
+    balance = Money(derivedBalanceMinor),
+)
+
+/** 单查询投影 → 领域账户（派生余额来自视图）。 */
+fun AccountWithBalanceRow.toDomain(): Account = Account(
     id = id,
     name = name,
     type = when (type) {

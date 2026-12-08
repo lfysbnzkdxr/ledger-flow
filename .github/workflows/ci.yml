@@ -19,11 +19,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
+        # Miuix 0.9.4 内联字节码为 JVM 21，AGP 要求 Java/Kotlin target 一致
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Install Android SDK platform 37 / build-tools
         # ubuntu-latest ships the Android SDK and sdkmanager at $ANDROID_HOME.
@@ -42,13 +43,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: JVM unit tests (shared)
+      - name: JVM unit tests (shared + app)
         # Use a CI-only init script so region-specific mirrors in settings.gradle.kts
         # are replaced with canonical repositories (Google Maven / Maven Central).
-        run: ./gradlew -I .github/ci-init.gradle :shared:test --no-daemon
+        run: ./gradlew -I .github/ci-init.gradle :shared:test :app:testDebugUnitTest --no-daemon
 
       - name: Build all modules
-        run: ./gradlew -I .github/ci-init.gradle :app:assembleDebug :hook:assembleDebug --no-daemon
+        # :app:assembleRelease exercises R8 (isMinifyEnabled=true). Release has no
+        # signing config, so this still produces an unsigned APK and succeeds.
+        run: ./gradlew -I .github/ci-init.gradle :app:assembleDebug :hook:assembleDebug :app:assembleRelease --no-daemon
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

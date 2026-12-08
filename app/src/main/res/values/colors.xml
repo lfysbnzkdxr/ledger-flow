@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 启动遮罩底色：与 Miuix surface 浅色 (#F7F7F7) 一致，避免启动瞬间背景跳变。 -->
+    <color name="splash_background">#F7F7F7</color>
+</resources>

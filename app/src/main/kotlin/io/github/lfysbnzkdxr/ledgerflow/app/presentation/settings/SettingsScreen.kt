@@ -1,26 +1,26 @@
 package io.github.lfysbnzkdxr.ledgerflow.app.presentation.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lfysbnzkdxr.ledgerflow.app.data.repository.ThemeMode
-import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
+import io.github.lfysbnzkdxr.ledgerflow.app.navigation.MainTab
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixArrowRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSwitchRow
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.PageScaffold
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -33,15 +33,25 @@ import top.yukonga.miuix.kmp.basic.Text
  */
 @Composable
 fun SettingsScreen(
-    container: AppContainer,
     onOpenAccounts: () -> Unit,
     biometricAvailable: Boolean,
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val c = skinColors()
-    val lockEnabled by container.settingsStore.biometricLockEnabled.collectAsState()
-    val themeMode by container.settingsStore.themeMode.collectAsState()
+    val lockEnabled by viewModel.biometricLockEnabled.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().background(c.background).padding(horizontal = 16.dp)) {
+    PageScaffold(title = MainTab.Settings.title, colors = c) { innerPadding ->
+        // 必须可滚动：大字号或小屏时三组设置会超过一屏，无滚动会直接裁掉「账户管理」。
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
+        ) {
         MiuixSectionTitle("安全")
         MiuixCard {
             MiuixSwitchRow(
@@ -53,7 +63,7 @@ fun SettingsScreen(
                 },
                 checked = lockEnabled,
                 enabled = biometricAvailable,
-                onCheckedChange = { container.settingsStore.setBiometricLockEnabled(it) },
+                onCheckedChange = viewModel::setBiometricLockEnabled,
             )
         }
 
@@ -64,11 +74,11 @@ fun SettingsScreen(
                 ThemeMode.LIGHT to "浅色",
                 ThemeMode.DARK to "深色",
             ).forEach { (mode, label) ->
-                MiuixCardRow(modifier = Modifier.clickable { container.settingsStore.setThemeMode(mode) }) {
+                MiuixCardRow(modifier = Modifier.clickable { viewModel.setThemeMode(mode) }) {
                     Text(label, color = c.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     RadioButton(
                         selected = themeMode == mode,
-                        onClick = { container.settingsStore.setThemeMode(mode) },
+                        onClick = { viewModel.setThemeMode(mode) },
                     )
                 }
             }
@@ -78,5 +88,6 @@ fun SettingsScreen(
         MiuixCard {
             MiuixArrowRow(title = "账户管理", onClick = onOpenAccounts)
         }
+    }
     }
 }

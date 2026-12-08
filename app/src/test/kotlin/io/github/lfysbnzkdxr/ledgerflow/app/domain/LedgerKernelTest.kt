@@ -110,6 +110,117 @@ class LedgerKernelTest {
         assertEquals(Entry.Side.DEBIT, reversed[1].side)
     }
 
+    @Test
+    fun `支出无分类 - 借贷都落资金账户且净影响为零`() {
+        val draft = expense(amount = "12.34", accountId = 7L)
+        val entries = LedgerKernel.buildEntries(draft, txId = 42L)
+
+        assertEquals(2, entries.size)
+        assertEquals(Entry.Side.DEBIT, entries[0].side)
+        assertEquals(7L, entries[0].accountId) // 无分类：借方兜底仍落资金账户
+        assertEquals(Money.fromYuan("12.34"), entries[0].amount)
+        assertEquals(Entry.Side.CREDIT, entries[1].side)
+        assertEquals(7L, entries[1].accountId) // 贷方为同一资金账户
+        assertEquals(Money.fromYuan("12.34"), entries[1].amount)
+        assertEquals(listOf(0, 1), entries.map { it.lineNo })
+        assertEquals(listOf(42L, 42L), entries.map { it.txId })
+        assertEquals(Money.ZERO, entries.fold(Money.ZERO) { acc, e -> acc + e.signedDelta() })
+    }
+
+    @Test
+    fun `收入无分类 - 借贷都落入账账户且净影响为零`() {
+        val draft = TxDraft(
+            type = Transaction.Type.INCOME,
+            originalAmount = Money.fromYuan("8.00"),
+            accountId = 3L,
+            occurredAt = 0L,
+        )
+        val entries = LedgerKernel.buildEntries(draft, txId = 9L)
+
+        assertEquals(2, entries.size)
+        assertEquals(Entry.Side.DEBIT, entries[0].side)
+        assertEquals(3L, entries[0].accountId)
+        assertEquals(Entry.Side.CREDIT, entries[1].side)
+        assertEquals(3L, entries[1].accountId) // 无分类：贷方兜底仍落同一账户
+        assertEquals(Money.ZERO, entries.fold(Money.ZERO) { acc, e -> acc + e.signedDelta() })
+    }
+
+    @Test
+    fun `payable 等于原价减减免 - 零减免等于原价`() {
+        val draft = expense(amount = "100.00", discount = "5.00", accountId = 1L)
+        assertEquals(Money.fromYuan("95.00"), draft.payable())
+        assertEquals(Money.fromYuan("100.00"), draft.copy(discount = Money.ZERO).payable())
+    }
+
+    @Test
+    fun `虚拟分类账户 id 为负且避开真实账户 - categoryId 为零映射为负一`() {
+        val draft = expense(amount = "1.00", accountId = 0L, categoryId = 0L)
+        val entries = LedgerKernel.buildEntries(draft, txId = 1L)
+
+        assertEquals(-1L, entries[0].accountId) // -(0 + 1)
+        assertEquals(Entry.Side.DEBIT, entries[0].side)
+        assertEquals(0L, entries[1].accountId) // 贷方为资金账户 accountId = 0，与虚拟 -1 不碰撞
+        assertEquals(Entry.Side.CREDIT, entries[1].side)
+    }
+
+    @Test
+    fun `组合支付平衡 - 三条贷方合计等于 payable 且 lineNo 连续`() {
+        val draft = expense(
+            amount = "100.00",
+            discount = "5.00",
+            accountId = 1L,
+            categoryId = 3L,
+        )
+        val parts = listOf(
+            Money.fromYuan("20.00"),
+            Money.fromYuan("30.00"),
+            Money.fromYuan("45.00"),
+        )
+        val entries = LedgerKernel.buildEntries(draft, txId = 77L, deductionParts = parts)
+
+        assertEquals(4, entries.size) // 1 借 + 3 贷
+        assertEquals(-4L, entries[0].accountId) // 虚拟分类 -(3 + 1)
+        assertEquals(Money.fromYuan("95.00"), entries[0].amount) // 应付 = 100 - 5
+        assertEquals(draft.payable(), entries[0].amount)
+
+        val credits = entries.filter { it.side == Entry.Side.CREDIT }
+        assertEquals(3, credits.size)
+        assertEquals(parts, credits.map { it.amount })
+        assertEquals(Money.fromYuan("95.00"), credits.fold(Money.ZERO) { acc, e -> acc + e.amount })
+        assertEquals(listOf(1, 2, 3), credits.map { it.lineNo })
+        assertEquals(Money.ZERO, entries.fold(Money.ZERO) { acc, e -> acc + e.signedDelta() })
+    }
+
+    @Test
+    fun `反向分录 - 金额不变 lineNo 重排为 index txId 更新 id 归零`() {
+        val original = listOf(
+            Entry(id = 11L, txId = 1L, accountId = 9L, side = Entry.Side.DEBIT, amount = Money.fromYuan("35.00"), lineNo = 7),
+            Entry(id = 12L, txId = 1L, accountId = 1L, side = Entry.Side.CREDIT, amount = Money.fromYuan("35.00"), lineNo = 9),
+            Entry(id = 13L, txId = 1L, accountId = 9L, side = Entry.Side.DEBIT, amount = Money.fromYuan("1.00"), lineNo = 2),
+            Entry(id = 14L, txId = 1L, accountId = 1L, side = Entry.Side.CREDIT, amount = Money.fromYuan("1.00"), lineNo = 5),
+        )
+        val reversed = LedgerKernel.reverseEntries(original, newTxId = 99L)
+
+        assertEquals(4, reversed.size)
+        assertEquals(listOf(99L, 99L, 99L, 99L), reversed.map { it.txId })
+        assertEquals(listOf(0L, 0L, 0L, 0L), reversed.map { it.id })
+        assertEquals(listOf(0, 1, 2, 3), reversed.map { it.lineNo }) // 重排为 index，而非原 lineNo
+        assertEquals(listOf(Money.fromYuan("35.00"), Money.fromYuan("35.00"), Money.fromYuan("1.00"), Money.fromYuan("1.00")), reversed.map { it.amount })
+        assertEquals(
+            listOf(Entry.Side.CREDIT, Entry.Side.DEBIT, Entry.Side.CREDIT, Entry.Side.DEBIT),
+            reversed.map { it.side },
+        )
+        assertEquals(listOf(9L, 1L, 9L, 1L), reversed.map { it.accountId }) // 账户载体不变
+        assertEquals(Money.ZERO, original.fold(Money.ZERO) { acc, e -> acc + e.signedDelta() })
+        assertEquals(Money.ZERO, reversed.fold(Money.ZERO) { acc, e -> acc + e.signedDelta() })
+
+        // 连续冲销两次应回到原始借贷方向与金额
+        val twice = LedgerKernel.reverseEntries(reversed, newTxId = 100L)
+        assertEquals(original.map { it.side }, twice.map { it.side })
+        assertEquals(original.map { it.amount }, twice.map { it.amount })
+        assertEquals(listOf(0, 1, 2, 3), twice.map { it.lineNo })
+    }
+
     private inline fun assertFailsWith(block: () -> Unit) {
         try {
             block()

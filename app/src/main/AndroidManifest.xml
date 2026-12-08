@@ -11,12 +11,13 @@
         android:allowBackup="false"
         android:label="LedgerFlow"
         android:theme="@style/Theme.LedgerFlow"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.LedgerFlow"
+            android:theme="@style/Theme.LedgerFlow.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

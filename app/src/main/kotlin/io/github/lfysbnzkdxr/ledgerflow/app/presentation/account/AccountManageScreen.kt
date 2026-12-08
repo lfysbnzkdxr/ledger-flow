@@ -1,39 +1,38 @@
 package io.github.lfysbnzkdxr.ledgerflow.app.presentation.account
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.lfysbnzkdxr.ledgerflow.app.di.AppContainer
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Account
-import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.DeductionTool
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCard
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixCardRow
+import io.github.lfysbnzkdxr.ledgerflow.app.theme.PageScaffold
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
-import kotlinx.coroutines.launch
 
 /**
  * 账户管理（PRD §2 G3 + 决议6）：资产/负债账户增删改；用户新增账户时自动创建绑定工具。
@@ -41,23 +40,33 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun AccountManageScreen(
-    container: AppContainer,
-    showAddDialog: Boolean,
-    onAddDialogDismiss: () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    viewModel: AccountManageViewModel = hiltViewModel(),
 ) {
     val colors = skinColors()
-    val scope = rememberCoroutineScope()
-    val accounts by container.accountRepository.observeAll().collectAsState(initial = emptyList())
-    val tools by container.paymentChannelRepository.observeAllTools().collectAsState(initial = emptyList())
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // 与 KernelSU 对齐：弹窗状态归属页面自身（rememberSaveable），WindowDialog 常驻组合树，
+    // 退出动画由 Miuix DialogContentLayout 的 show 切换驱动，返回事件由弹窗内部 NavigationBackHandler 消费。
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Account?>(null) }
     var pendingArchive by remember { mutableStateOf<Account?>(null) }
 
-    Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp)) {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PageScaffold(
+        title = "账户管理",
+        colors = colors,
+        navigationIcon = navigationIcon,
+        actions = { top.yukonga.miuix.kmp.basic.TextButton(text = "新增账户", onClick = { showAddDialog = true }) },
+    ) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(16.dp).padding(top = innerPadding.calculateTopPadding())) {
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item {
                 MiuixCard {
-                    accounts.forEach { acc ->
+                    state.accounts.forEach { row ->
+                        val acc = row.account
                         MiuixCardRow(modifier = Modifier.clickable { editing = acc }) {
                             Column(Modifier.weight(1f)) {
                                 Text(acc.name, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -65,8 +74,7 @@ fun AccountManageScreen(
                                     "${if (acc.type == Account.Type.ASSET) "资产" else "负债"} · ${acc.groupCode} · ¥${acc.balance}",
                                     color = colors.secondaryText, fontSize = 12.sp,
                                 )
-                                val bound = tools.count { it.accountId == acc.id }
-                                Text("绑定工具 $bound 个", color = colors.secondaryText, fontSize = 11.sp)
+                                Text("绑定工具 ${row.boundToolCount} 个", color = colors.secondaryText, fontSize = 11.sp)
                             }
                             TextButton(text = "归档", onClick = { pendingArchive = acc })
                         }
@@ -75,44 +83,36 @@ fun AccountManageScreen(
             }
         }
     }
-
-    if (showAddDialog) {
-        AccountDialog(
-            title = "新增账户",
-            colors = colors,
-            onDismiss = onAddDialogDismiss,
-            onConfirm = { name, type, group ->
-                scope.launch {
-                    val id = container.accountRepository.create(
-                        Account(name = name, type = type, groupCode = group, balance = io.github.lfysbnzkdxr.ledgerflow.shared.money.Money.ZERO)
-                    )
-                    // 决议6：新增账户自动生成绑定工具
-                    container.paymentChannelRepository.createTool(
-                        DeductionTool(name = name, accountId = id, kind = if (type == Account.Type.ASSET)
-                            DeductionTool.Kind.ASSET else DeductionTool.Kind.CREDIT)
-                    )
-                    onAddDialogDismiss()
-                }
-            },
-        )
     }
 
-    editing?.let { acc ->
-        AccountDialog(
-            title = "编辑账户",
-            initialName = acc.name,
-            initialType = acc.type,
-            initialGroup = acc.groupCode,
-            colors = colors,
-            onDismiss = { editing = null },
-            onConfirm = { name, type, group ->
-                scope.launch {
-                    container.accountRepository.update(acc.copy(name = name, type = type, groupCode = group))
-                    editing = null
-                }
-            },
-        )
-    }
+    // 与 KernelSU 对齐：WindowDialog 必须始终留在组合树里，仅用 show 参数切换，
+    // 否则 show=false 时整个 composable 被卸载，DialogContentLayout 收不到退出信号，动画直接被跳过。
+    AccountDialog(
+        show = showAddDialog,
+        title = "新增账户",
+        colors = colors,
+        onDismiss = { showAddDialog = false },
+        onConfirm = { name, type, group ->
+            viewModel.createAccount(name, type, group)
+            showAddDialog = false
+        },
+    )
+
+    AccountDialog(
+        show = editing != null,
+        title = "编辑账户",
+        initialName = editing?.name.orEmpty(),
+        initialType = editing?.type ?: Account.Type.ASSET,
+        initialGroup = editing?.groupCode ?: "BANK",
+        colors = colors,
+        onDismiss = { editing = null },
+        onConfirm = { name, type, group ->
+            editing?.let { acc ->
+                viewModel.updateAccount(acc.copy(name = name, type = type, groupCode = group))
+                editing = null
+            }
+        },
+    )
 
     WindowDialog(
         show = pendingArchive != null,
@@ -124,7 +124,7 @@ fun AccountManageScreen(
             TextButton(text = "取消", onClick = { pendingArchive = null })
             pendingArchive?.let { acc ->
                 TextButton(text = "归档", onClick = {
-                    scope.launch { container.accountRepository.archive(acc.id) }
+                    viewModel.archiveAccount(acc.id)
                     pendingArchive = null
                 })
             }
@@ -134,6 +134,7 @@ fun AccountManageScreen(
 
 @Composable
 private fun AccountDialog(
+    show: Boolean,
     title: String,
     initialName: String = "",
     initialType: Account.Type = Account.Type.ASSET,
@@ -146,8 +147,17 @@ private fun AccountDialog(
     var type by remember { mutableStateOf(initialType) }
     var group by remember { mutableStateOf(initialGroup) }
 
+    // 弹窗常驻组合树，每次重新打开时重置表单，避免残留上次输入。
+    LaunchedEffect(show) {
+        if (show) {
+            name = initialName
+            type = initialType
+            group = initialGroup
+        }
+    }
+
     WindowDialog(
-        show = true,
+        show = show,
         title = title,
         onDismissRequest = onDismiss,
     ) {

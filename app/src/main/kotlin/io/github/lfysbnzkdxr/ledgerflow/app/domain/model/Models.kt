@@ -92,6 +92,36 @@ data class Account(
     enum class Type { ASSET, LIABILITY }
 }
 
+/** 收支趋势粒度：按 UTC 日历日 / 周 / 月聚合。 */
+enum class TrendGranularity { DAY, WEEK, MONTH }
+
+/** 趋势聚合点：bucket 为 YYYY-MM-DD / YYYY-Www / YYYY-MM，金额均为正数。 */
+data class TrendPoint(
+    val bucket: String,
+    val expense: Money,
+    val income: Money,
+)
+
+/** 分类收支聚合：categoryId 为 null 表示无分类交易，categoryName 为空串。 */
+data class CategoryTotal(
+    val categoryId: Long?,
+    val categoryName: String,
+    val type: Transaction.Type,
+    val total: Money,
+)
+
+/** 单笔支出 Top N 条目：带分类名与账户名。 */
+data class TopExpense(
+    val txId: Long,
+    val amount: Money,
+    val categoryId: Long?,
+    val categoryName: String,
+    val accountId: Long,
+    val accountName: String,
+    val note: String?,
+    val occurredAt: Long,
+)
+
 /**
  * 记账草稿（写入内核）：含原价与减免，由内核根据 LedgerRules 生成分录。
  * 写入事务：校验 → insert transaction → insertAll entries → 更新 accounts.balance。

@@ -19,5 +19,8 @@ dependencyResolutionManagement {
     }
 }
 
+//  JVM 目标通过 compilerOptions.jvmTarget 指定，不使用 jvmToolchain(...)：
+//  这样任何 >= 目标的 JDK（CI 的 Temurin 21、本地 JBR 25）都能构建，无需 toolchain resolver。
+
 rootProject.name = "ledger-flow"
 include(":app", ":hook", ":shared")

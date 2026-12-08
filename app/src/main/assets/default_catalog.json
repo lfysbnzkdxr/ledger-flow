@@ -1,0 +1,56 @@
+{
+  "accounts": [
+    { "accountKey": "WECHAT", "name": "微信零钱", "type": "ASSET", "groupCode": "WECHAT" },
+    { "accountKey": "ALIPAY", "name": "支付宝余额", "type": "ASSET", "groupCode": "ALIPAY" },
+    { "accountKey": "BANK", "name": "储蓄卡", "type": "ASSET", "groupCode": "BANK" },
+    { "accountKey": "CASH", "name": "现金", "type": "ASSET", "groupCode": "CASH" },
+    { "accountKey": "HUABEI", "name": "花呗", "type": "LIABILITY", "groupCode": "HUABEI" },
+    { "accountKey": "BAITIAO", "name": "白条", "type": "LIABILITY", "groupCode": "BAITIAO" },
+    { "accountKey": "DOUYIN_PAY", "name": "抖音月付", "type": "LIABILITY", "groupCode": "DOUYIN_PAY" },
+    { "accountKey": "MEITUAN_PAY", "name": "美团月付", "type": "LIABILITY", "groupCode": "MEITUAN_PAY" },
+    { "accountKey": "CREDIT_CARD", "name": "信用卡", "type": "LIABILITY", "groupCode": "CREDIT_CARD" }
+  ],
+  "channels": [
+    { "channelKey": "WECHAT_PAY", "name": "微信支付", "kind": "GATEWAY" },
+    { "channelKey": "ALIPAY_PAY", "name": "支付宝", "kind": "GATEWAY" },
+    { "channelKey": "UNION_PAY", "name": "云闪付", "kind": "GATEWAY" },
+    { "channelKey": "JD", "name": "京东", "kind": "PLATFORM" },
+    { "channelKey": "DOUYIN", "name": "抖音", "kind": "PLATFORM" },
+    { "channelKey": "MEITUAN", "name": "美团", "kind": "PLATFORM" },
+    { "channelKey": "PDD", "name": "拼多多", "kind": "PLATFORM" },
+    { "channelKey": "CASH", "name": "现金", "kind": "OFFLINE" }
+  ],
+  "tools": [
+    { "toolKey": "TOOL_WECHAT", "name": "微信零钱", "accountKey": "WECHAT", "kind": "ASSET" },
+    { "toolKey": "TOOL_ALIPAY", "name": "支付宝余额", "accountKey": "ALIPAY", "kind": "ASSET" },
+    { "toolKey": "TOOL_HUABEI", "name": "花呗", "accountKey": "HUABEI", "kind": "CREDIT" },
+    { "toolKey": "TOOL_BANK", "name": "储蓄卡", "accountKey": "BANK", "kind": "ASSET" },
+    { "toolKey": "TOOL_CASH", "name": "现金", "accountKey": "CASH", "kind": "ASSET" },
+    { "toolKey": "TOOL_BAITIAO", "name": "白条", "accountKey": "BAITIAO", "kind": "CREDIT" },
+    { "toolKey": "TOOL_DOUYIN_PAY", "name": "抖音月付", "accountKey": "DOUYIN_PAY", "kind": "CREDIT" },
+    { "toolKey": "TOOL_MEITUAN_PAY", "name": "美团月付", "accountKey": "MEITUAN_PAY", "kind": "CREDIT" },
+    { "toolKey": "TOOL_CREDIT_CARD", "name": "信用卡", "accountKey": "CREDIT_CARD", "kind": "CREDIT" }
+  ],
+  "linkages": [
+    { "channelKey": "WECHAT_PAY", "toolKey": "TOOL_WECHAT", "isDefault": true },
+    { "channelKey": "WECHAT_PAY", "toolKey": "TOOL_BANK", "isDefault": false },
+    { "channelKey": "WECHAT_PAY", "toolKey": "TOOL_CREDIT_CARD", "isDefault": false },
+    { "channelKey": "ALIPAY_PAY", "toolKey": "TOOL_ALIPAY", "isDefault": true },
+    { "channelKey": "ALIPAY_PAY", "toolKey": "TOOL_HUABEI", "isDefault": false },
+    { "channelKey": "ALIPAY_PAY", "toolKey": "TOOL_BANK", "isDefault": false },
+    { "channelKey": "UNION_PAY", "toolKey": "TOOL_BANK", "isDefault": true },
+    { "channelKey": "UNION_PAY", "toolKey": "TOOL_CREDIT_CARD", "isDefault": false },
+    { "channelKey": "JD", "toolKey": "TOOL_BAITIAO", "isDefault": true },
+    { "channelKey": "DOUYIN", "toolKey": "TOOL_DOUYIN_PAY", "isDefault": true },
+    { "channelKey": "MEITUAN", "toolKey": "TOOL_MEITUAN_PAY", "isDefault": true },
+    { "channelKey": "PDD", "toolKey": "TOOL_ALIPAY", "isDefault": true },
+    { "channelKey": "CASH", "toolKey": "TOOL_CASH", "isDefault": true }
+  ],
+  "categories": [
+    { "name": "餐饮", "type": "EXPENSE" },
+    { "name": "购物", "type": "EXPENSE" },
+    { "name": "交通", "type": "EXPENSE" },
+    { "name": "工资", "type": "INCOME" },
+    { "name": "返现", "type": "INCOME" }
+  ]
+}

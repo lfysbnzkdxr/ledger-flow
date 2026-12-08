@@ -44,7 +44,11 @@ object LedgerKernel {
     /**
      * 生成反向分录（编辑/删除时冲销原交易）。
      * 借↔贷互换、金额取原值；调用方保证在事务内、且只冲销未删除交易。
+     *
+     * 已废弃：余额改为派生视图后，编辑/删除只需软删交易，派生视图按 deleted=0
+     * 自动排除旧分录，不再需要反向分录。保留函数仅兼容潜在引用。
      */
+    @Deprecated("余额改为派生视图，编辑/删除不再需要反向分录")
     fun reverseEntries(original: List<Entry>, newTxId: Long): List<Entry> =
         original.mapIndexed { index, e ->
             e.copy(

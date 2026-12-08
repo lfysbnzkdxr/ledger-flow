@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.LedgerFlow" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- 对齐 KernelSU：启动遮罩覆盖首帧（系统栏/主题尚未稳定）的闪动。纯色无图标。 -->
+    <style name="Theme.LedgerFlow.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@null</item>
+        <item name="windowSplashScreenAnimationDuration">500</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="postSplashScreenTheme">@style/Theme.LedgerFlow</item>
+    </style>
 </resources>
