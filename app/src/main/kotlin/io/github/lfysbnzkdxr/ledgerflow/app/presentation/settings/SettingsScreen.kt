@@ -22,6 +22,7 @@ import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSectionTitle
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.MiuixSwitchRow
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.PageScaffold
 import io.github.lfysbnzkdxr.ledgerflow.app.theme.skinColors
+import io.github.lfysbnzkdxr.ledgerflow.shared.money.Money
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -34,12 +35,14 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 fun SettingsScreen(
     onOpenAccounts: () -> Unit,
+    onOpenBudget: () -> Unit,
     biometricAvailable: Boolean,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val c = skinColors()
     val lockEnabled by viewModel.biometricLockEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val budgetMinor by viewModel.monthlyBudget.collectAsStateWithLifecycle()
 
     PageScaffold(title = MainTab.Settings.title, colors = c) { innerPadding ->
         // 必须可滚动：大字号或小屏时三组设置会超过一屏，无滚动会直接裁掉「账户管理」。
@@ -81,6 +84,21 @@ fun SettingsScreen(
                         onClick = { viewModel.setThemeMode(mode) },
                     )
                 }
+            }
+        }
+
+        MiuixSectionTitle("预算")
+        MiuixCard {
+            MiuixCardRow(modifier = Modifier.clickable { onOpenBudget() }) {
+                Column(Modifier.weight(1f)) {
+                    Text("预算管理", color = c.onSurface, fontSize = 16.sp)
+                    Text(
+                        if (budgetMinor > 0) "本月预算 ¥${Money(budgetMinor)}" else "本月预算未设置",
+                        color = c.secondaryText,
+                        fontSize = 12.sp,
+                    )
+                }
+                Text("›", color = c.secondaryText, fontSize = 26.sp)
             }
         }
 

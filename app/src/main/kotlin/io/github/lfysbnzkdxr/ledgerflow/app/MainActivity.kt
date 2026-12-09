@@ -53,6 +53,7 @@ import io.github.lfysbnzkdxr.ledgerflow.app.navigation.Route
 import io.github.lfysbnzkdxr.ledgerflow.app.navigation.rememberMainPagerState
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.account.AccountManageScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.bill.BillListScreen
+import io.github.lfysbnzkdxr.ledgerflow.app.presentation.budget.BudgetManageScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.record.RecordScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.settings.SettingsScreen
 import io.github.lfysbnzkdxr.ledgerflow.app.presentation.statistics.StatisticsScreen
@@ -244,6 +245,7 @@ private fun MainNavigationContent(
                 MainScreen(
                     onEdit = { backStack.add(Route.EditTransaction(it)) },
                     onOpenAccounts = { backStack.add(Route.AccountManage) },
+                    onOpenBudget = { backStack.add(Route.BudgetManage) },
                     onRecord = { backStack.add(Route.AddTransaction) },
                     pagerState = pagerState,
                     mainPagerState = mainPagerState,
@@ -252,6 +254,11 @@ private fun MainNavigationContent(
             }
             entry<Route.AccountManage>(swipeDismiss = NavSwipeDirection.LeftToRight) {
                 AccountManageScreen(
+                    navigationIcon = { BackArrow(onClick = { popBackStack(backStack) }) },
+                )
+            }
+            entry<Route.BudgetManage>(swipeDismiss = NavSwipeDirection.LeftToRight) {
+                BudgetManageScreen(
                     navigationIcon = { BackArrow(onClick = { popBackStack(backStack) }) },
                 )
             }
@@ -347,6 +354,7 @@ private val mainNavItems: List<NavigationItem> =
 private fun MainScreen(
     onEdit: (Long) -> Unit,
     onOpenAccounts: () -> Unit,
+    onOpenBudget: () -> Unit,
     onRecord: () -> Unit,
     pagerState: PagerState,
     mainPagerState: MainPagerState,
@@ -403,6 +411,7 @@ private fun MainScreen(
                 MainPager(
                     onEdit = onEdit,
                     onOpenAccounts = onOpenAccounts,
+                    onOpenBudget = onOpenBudget,
                     pagerState = pagerState,
                     contentReady = contentReady,
                     biometricAvailable = biometricAvailable,
@@ -449,6 +458,7 @@ private fun rememberNavContentReady(): Boolean {
 private fun MainPager(
     onEdit: (Long) -> Unit,
     onOpenAccounts: () -> Unit,
+    onOpenBudget: () -> Unit,
     pagerState: PagerState,
     contentReady: Boolean,
     biometricAvailable: Boolean,
@@ -474,12 +484,16 @@ private fun MainPager(
     ) { page ->
         val isCurrentPage = page == pagerState.currentPage
         when (MainTab.entries[page]) {
-            MainTab.Bill -> if (contentReady || isCurrentPage) BillListScreen(onEdit = onEdit)
+            MainTab.Bill -> if (contentReady || isCurrentPage) BillListScreen(
+                onEdit = onEdit,
+                onOpenBudget = onOpenBudget,
+            )
             MainTab.Statistics -> if (contentReady || isCurrentPage) StatisticsScreen()
             MainTab.Wealth -> if (contentReady || isCurrentPage) WealthScreen(onOpenAccounts = onOpenAccounts)
             MainTab.Settings -> if (contentReady || isCurrentPage) SettingsScreen(
                 biometricAvailable = biometricAvailable,
                 onOpenAccounts = onOpenAccounts,
+                onOpenBudget = onOpenBudget,
             )
         }
     }

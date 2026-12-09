@@ -3,6 +3,7 @@ package io.github.lfysbnzkdxr.ledgerflow.app.presentation.bill
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.lfysbnzkdxr.ledgerflow.app.data.repository.SettingsStore
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Account
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Category
 import io.github.lfysbnzkdxr.ledgerflow.app.domain.model.Transaction
@@ -20,21 +21,35 @@ import java.util.Calendar
 import javax.inject.Inject
 
 /** 账单页单日分组：dayStart 为当地零点毫秒时间戳，items 已按时间倒序。 */
-data class DayGroup(val dayStart: Long, val items: List<Transaction>)
+data class DayGroup(
+    val dayStart: Long,
+    val items: List<Transaction>,
+    /** 当日收入（正数金额求和）。 */
+    val income: Money = Money.ZERO,
+    /** 当日支出（正数金额求和）。 */
+    val expense: Money = Money.ZERO,
+)
 
 /**
  * 账单流水页状态（UDF：不可变 UiState + StateFlow）。
  *
- * 「今日小结」与分组在 VM 内一次算好，composable 不再持有任何派生业务逻辑；
+ * 「月度小结」与分组在 VM 内一次算好，composable 不再持有任何派生业务逻辑；
  * 页面删除交易的确认状态仍留在 composable（纯瞬时 UI 状态）。
  */
 data class BillUiState(
     val groups: List<DayGroup> = emptyList(),
     val accountNames: Map<Long, String> = emptyMap(),
     val categoryNames: Map<Long, String> = emptyMap(),
+    /** 本自然月收入合计（正数金额求和）。 */
     val income: Money = Money.ZERO,
+    /** 本自然月支出合计（正数金额求和）。 */
     val expense: Money = Money.ZERO,
+    /** 本自然月结余 = 收入 − 支出。 */
     val balance: Money = Money.ZERO,
+    /** 本自然月预算（单位：分），0 表示未设置。 */
+    val budget: Money = Money.ZERO,
+    /** 本月支出 / 预算 的百分比（如 85 表示 85%），未设置预算为 0；超支如实超过 100。 */
+    val budgetProgress: Int = 0,
     val todayStart: Long = 0L,
     val yesterdayStart: Long = 0L,
     val isEmpty: Boolean = true,
@@ -47,6 +62,7 @@ class BillListViewModel @Inject constructor(
     private val txRepo: TransactionRepository,
     accountRepo: AccountRepository,
     categoryRepo: CategoryRepository,
+    private val settingsStore: SettingsStore,
 ) : ViewModel() {
 
     /**
@@ -63,9 +79,10 @@ class BillListViewModel @Inject constructor(
         txRepo.observeBetween(queryWindow.first, queryWindow.second),
         accountRepo.observeAll(),
         categoryRepo.observeAll(),
-    ) { txs, accounts, categories ->
-        // 「今天/昨天」与今日小结必须按**查询发生时刻**计算，否则跨过午夜后分组会错位。
-        buildState(txs, accounts, categories, System.currentTimeMillis())
+        settingsStore.monthlyBudget,
+    ) { txs, accounts, categories, budgetMinor ->
+        // 「今天/昨天」与月度小结必须按**查询发生时刻**计算，否则跨过午夜后分组会错位。
+        buildState(txs, accounts, categories, System.currentTimeMillis(), budgetMinor)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -105,17 +122,37 @@ class BillListViewModel @Inject constructor(
             accounts: List<Account>,
             categories: List<Category>,
             now: Long,
+            budgetMinor: Long = 0L,
         ): BillUiState {
             val todayStart = startOfDay(now)
             val yesterdayStart = shiftDay(todayStart, -1)
             val groups = txs.groupBy { startOfDay(it.occurredAt) }
                 .toSortedMap(compareByDescending { it })
-                .map { (day, items) -> DayGroup(day, items.sortedByDescending { it.occurredAt }) }
+                .map { (day, items) ->
+                    val sorted = items.sortedByDescending { it.occurredAt }
+                    DayGroup(
+                        dayStart = day,
+                        items = sorted,
+                        income = sorted.filter { it.type == Transaction.Type.INCOME }
+                            .fold(Money.ZERO) { acc, tx -> acc + tx.amount },
+                        expense = sorted.filter { it.type == Transaction.Type.EXPENSE }
+                            .fold(Money.ZERO) { acc, tx -> acc + tx.amount },
+                    )
+                }
 
-            val todayItems = groups.firstOrNull { it.dayStart == todayStart }?.items.orEmpty()
-            val income = todayItems.filter { it.type == Transaction.Type.INCOME }
+            // 月度小结：按本自然月（1 号零点至下月 1 号零点）统计，而非按今天。
+            val monthStart = Calendar.getInstance().apply {
+                timeInMillis = now
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val monthItems = txs.filter { it.occurredAt >= monthStart }
+            val income = monthItems.filter { it.type == Transaction.Type.INCOME }
                 .fold(Money.ZERO) { acc, tx -> acc + tx.amount }
-            val expense = todayItems.filter { it.type == Transaction.Type.EXPENSE }
+            val expense = monthItems.filter { it.type == Transaction.Type.EXPENSE }
                 .fold(Money.ZERO) { acc, tx -> acc + tx.amount }
 
             return BillUiState(
@@ -125,6 +162,11 @@ class BillListViewModel @Inject constructor(
                 income = income,
                 expense = expense,
                 balance = income - expense,
+                budget = Money(budgetMinor),
+                budgetProgress = if (budgetMinor > 0) {
+                    // 如实百分比：超支会 >100；四舍五入到整数。
+                    ((expense.minor * 100.0 / budgetMinor) + 0.5).toInt()
+                } else 0,
                 todayStart = todayStart,
                 yesterdayStart = yesterdayStart,
                 isEmpty = groups.isEmpty(),

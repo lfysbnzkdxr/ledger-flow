@@ -33,6 +33,10 @@ sealed interface Route : NavKey {
     /** Drill-down: edit an existing transaction. */
     @Serializable
     data class EditTransaction(val id: Long) : Route
+
+    /** Drill-down: budget management (monthly + category budgets). */
+    @Serializable
+    data object BudgetManage : Route
 }
 
 /**

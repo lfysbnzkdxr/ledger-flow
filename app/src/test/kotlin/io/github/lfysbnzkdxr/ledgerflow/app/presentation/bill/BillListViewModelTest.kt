@@ -41,7 +41,7 @@ class BillListViewModelTest {
     )
 
     @Test
-    fun `今日小结只统计当天交易`() {
+    fun `月度小结统计本月全部交易`() {
         val today = dayStart(2026, 3, 10)
         val yesterday = BillListViewModel.shiftDay(today, -1)
         val now = today + 12 * 3_600_000L
@@ -50,7 +50,7 @@ class BillListViewModelTest {
             txs = listOf(
                 tx(1, Transaction.Type.INCOME, 100_00, today + 1_000),
                 tx(2, Transaction.Type.EXPENSE, 30_00, today + 2_000),
-                // 昨天的支出不应进入今日小结
+                // 同属本月，昨天的支出也应计入月度小结
                 tx(3, Transaction.Type.EXPENSE, 999_00, yesterday + 1_000),
             ),
             accounts = emptyList(),
@@ -59,8 +59,54 @@ class BillListViewModelTest {
         )
 
         assertEquals(Money(100_00), state.income)
-        assertEquals(Money(30_00), state.expense)
-        assertEquals(Money(70_00), state.balance)
+        assertEquals("本月支出应含今天与昨天", Money(1029_00), state.expense)
+        assertEquals(Money(100_00 - 1029_00), state.balance)
+    }
+
+    @Test
+    fun `跨月交易不计入本月小结但保留在分组`() {
+        val today = dayStart(2026, 3, 10)
+        val lastMonth = dayStart(2026, 2, 28)
+        val now = today + 12 * 3_600_000L
+
+        val state = BillListViewModel.buildState(
+            txs = listOf(
+                tx(1, Transaction.Type.EXPENSE, 50_00, today + 1_000),
+                // 上个月交易仍在查询窗口内，分组应展示，但不进入本月小结
+                tx(2, Transaction.Type.EXPENSE, 777_00, lastMonth + 1_000),
+            ),
+            accounts = emptyList(),
+            categories = emptyList(),
+            now = now,
+        )
+
+        assertEquals("月度小结只算本月", Money(50_00), state.expense)
+        assertEquals("跨月交易仍进入分组", 2, state.groups.size)
+    }
+
+    @Test
+    fun `每日分组带当日收入与支出`() {
+        val today = dayStart(2026, 3, 10)
+        val yesterday = BillListViewModel.shiftDay(today, -1)
+        val now = today + 12 * 3_600_000L
+
+        val state = BillListViewModel.buildState(
+            txs = listOf(
+                tx(1, Transaction.Type.INCOME, 100_00, today + 1_000),
+                tx(2, Transaction.Type.EXPENSE, 30_00, today + 2_000),
+                tx(3, Transaction.Type.EXPENSE, 20_00, yesterday + 1_000),
+            ),
+            accounts = emptyList(),
+            categories = emptyList(),
+            now = now,
+        )
+
+        val todayGroup = state.groups.first { it.dayStart == today }
+        assertEquals(Money(100_00), todayGroup.income)
+        assertEquals(Money(30_00), todayGroup.expense)
+        val yesterdayGroup = state.groups.first { it.dayStart == yesterday }
+        assertEquals(Money.ZERO, yesterdayGroup.income)
+        assertEquals(Money(20_00), yesterdayGroup.expense)
     }
 
     @Test
@@ -117,6 +163,52 @@ class BillListViewModelTest {
         assertEquals("支付宝", state.accountNames[1L])
         assertEquals("餐饮", state.categoryNames[10L])
         assertFalse(state.isEmpty)
+    }
+
+    @Test
+    fun `预算进度按本月支出除以预算如实计算`() {
+        val today = dayStart(2026, 3, 10)
+        val now = today + 12 * 3_600_000L
+        val state = BillListViewModel.buildState(
+            txs = listOf(
+                tx(1, Transaction.Type.EXPENSE, 30_00, today + 1_000),
+                tx(2, Transaction.Type.EXPENSE, 20_00, today + 2_000),
+            ),
+            accounts = emptyList(),
+            categories = emptyList(),
+            now = now,
+            budgetMinor = 100_00,
+        )
+        assertEquals(Money(100_00), state.budget)
+        assertEquals("50 / 100 = 50%", 50, state.budgetProgress)
+    }
+
+    @Test
+    fun `预算超支时百分比如实超过100`() {
+        val today = dayStart(2026, 3, 10)
+        val now = today + 12 * 3_600_000L
+        val state = BillListViewModel.buildState(
+            txs = listOf(tx(1, Transaction.Type.EXPENSE, 150_00, today + 1_000)),
+            accounts = emptyList(),
+            categories = emptyList(),
+            now = now,
+            budgetMinor = 100_00,
+        )
+        assertEquals("150 / 100 = 150%", 150, state.budgetProgress)
+    }
+
+    @Test
+    fun `未设置预算时进度为零`() {
+        val today = dayStart(2026, 3, 10)
+        val state = BillListViewModel.buildState(
+            txs = listOf(tx(1, Transaction.Type.EXPENSE, 50_00, today + 1_000)),
+            accounts = emptyList(),
+            categories = emptyList(),
+            now = today + 1_000,
+            budgetMinor = 0L,
+        )
+        assertEquals(Money.ZERO, state.budget)
+        assertEquals(0, state.budgetProgress)
     }
 
     @Test
